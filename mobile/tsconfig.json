@@ -5,11 +5,11 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
     "jsx": "react-native",
     "lib": ["ES2020"],
-    "types": ["react-native", "jest"]
+    "types": ["react-native"]
   },
   "include": [
     "**/*.ts",

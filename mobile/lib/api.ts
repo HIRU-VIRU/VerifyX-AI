@@ -68,7 +68,7 @@ class ApiClient {
       throw new Error(`API error: ${response.status} ${response.statusText}`);
     }
 
-    return response.json();
+    return response.json() as Promise<T>;
   }
 
   async analyzeLiveness(frames: Blob[]): Promise<LivenessResult> {
@@ -79,14 +79,14 @@ class ApiClient {
 
     const response = await fetch(`${this.baseUrl}/liveness/analyze`, {
       method: 'POST',
-      body: formData,
+      body: formData as any,
     });
 
     if (!response.ok) {
       throw new Error(`Liveness analysis failed: ${response.statusText}`);
     }
 
-    return response.json();
+    return response.json() as Promise<LivenessResult>;
   }
 
   async issueVC(request: VCRequest): Promise<VCResponse> {
@@ -123,4 +123,3 @@ class ApiClient {
 }
 
 export const api = new ApiClient();
-export const mockApi = new MockApiClient();

@@ -11,8 +11,8 @@ export interface DeviceFingerprint {
 
 export async function getDeviceFingerprint(): Promise<DeviceFingerprint> {
   try {
-    const deviceId = Application.getAndroidId() || Application.getIosIdForVendor() || 'unknown';
-    const deviceName = Application.nativeDeviceName || 'Unknown Device';
+    const deviceId = Application.getAndroidId() || await Application.getIosIdForVendorAsync() || 'unknown';
+    const deviceName = Application.applicationName || 'Unknown Device';
     const osVersion = Application.nativeBuildVersion || 'unknown';
     const appVersion = Application.applicationId || 'unknown';
     const networkState = await Network.getNetworkStateAsync();

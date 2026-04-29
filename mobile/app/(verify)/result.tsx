@@ -9,8 +9,8 @@ export default function ResultScreen() {
   const [isIssuing, setIsIssuing] = useState(false);
   
   const passed = params.passed === 'true';
-  const silentFaceScore = parseFloat(params.silentFaceScore || '0');
-  const deepfakeScore = parseFloat(params.deepfakeScore || '0');
+  const silentFaceScore = parseFloat((Array.isArray(params.silentFaceScore) ? params.silentFaceScore[0] : params.silentFaceScore) || '0');
+  const deepfakeScore = parseFloat((Array.isArray(params.deepfakeScore) ? params.deepfakeScore[0] : params.deepfakeScore) || '0');
   const breakdown = params.breakdown ? JSON.parse(params.breakdown as string) : null;
 
   const handleIssueCredential = async () => {

@@ -32,7 +32,7 @@ export default function ScanScreen() {
         if (session) {
           router.push({
             pathname: '/(wallet)/vault',
-            params: { session, request },
+            params: { session, ...(request ? { request } : {}) },
           });
         } else {
           Alert.alert('Invalid QR Code', 'This QR code is not valid for VerifyX');
