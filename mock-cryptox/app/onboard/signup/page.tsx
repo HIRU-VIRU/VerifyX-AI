@@ -341,7 +341,7 @@ export default function SignupPage() {
 
         <div className="mt-4 text-center">
           <Link href="/onboard/signup">
-            <Button variant="outline" className="w-full border-2 border-dashed">
+            <Button variant="secondary" className="w-full border-2 border-dashed">
               Demo: Restart Sign-Up Flow
             </Button>
           </Link>
