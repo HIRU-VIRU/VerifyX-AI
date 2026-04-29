@@ -18,7 +18,7 @@ export function Header() {
             <Hexagon size={20} fill="currentColor" />
           </div>
           <span className="font-bold text-xl tracking-tight text-gray-900">
-            Crypto<span className="text-accent">X</span>
+            VerifyX AI <span className="text-accent">Admin SOC</span>
           </span>
         </Link>
         

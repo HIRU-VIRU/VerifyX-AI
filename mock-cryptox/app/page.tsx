@@ -30,29 +30,31 @@ export default function Home() {
           </p>
 
           <div className="flex flex-col items-center gap-6 w-full">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full sm:w-auto">
-              <Link href="/onboard/signup">
-                <Button variant="primary" className="w-full sm:w-64 text-lg px-8 py-4">
-                  Existing Solution
-                  <ArrowRight className="ml-2" size={20} />
-                </Button>
-              </Link>
+            <div className="flex flex-wrap justify-center gap-4 w-full sm:w-auto">
               <Link href="/onboard">
-                <Button variant="secondary" className="w-full sm:w-64 text-lg px-8 py-4 bg-white border border-gray-200">
-                  Our Solution
+                <Button variant="primary" className="w-full sm:w-auto text-lg px-8 py-4">
+                  Create Account (ZK Verification)
                   <ArrowRight className="ml-2" size={20} />
                 </Button>
               </Link>
+              <Link href="/login">
+                <Button variant="secondary" className="w-full sm:w-auto text-lg px-8 py-4 bg-white border border-gray-200">
+                  Login
+                </Button>
+              </Link>
+            </div>
+            
+            <div className="flex flex-wrap justify-center gap-4 w-full mt-4">
               <Link href="/verify-age">
-                <Button variant="primary" className="w-full sm:w-64 text-lg px-8 py-4">
-                  <ShieldCheck className="mr-2" size={20} />
-                  Verify Your Age
+                <Button variant="secondary" className="text-md px-6 py-2 bg-gray-50 border border-gray-200">
+                  <ShieldCheck className="mr-2" size={16} />
+                  Demo: Verify Your Age 
                 </Button>
               </Link>
               <Link href="/admin/rings">
-                <Button variant="secondary" className="w-full sm:w-64 text-lg px-8 py-4 bg-red-50 text-primary border border-red-100 hover:bg-red-100">
-                  <ShieldCheck className="mr-2" size={20} />
-                  Admin SOC
+                <Button variant="secondary" className="text-md px-6 py-2 bg-red-50 text-primary border border-red-100 hover:bg-red-100">
+                  <ShieldCheck className="mr-2" size={16} />
+                  Demo: Admin SOC
                 </Button>
               </Link>
             </div>
