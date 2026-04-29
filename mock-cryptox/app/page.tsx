@@ -30,26 +30,32 @@ export default function Home() {
           </p>
 
           <div className="flex flex-col items-center gap-6 w-full">
-            <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto justify-center">
-              <Link href="/onboard">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full sm:w-auto">
+              <Link href="/onboard/signup">
                 <Button variant="primary" className="w-full sm:w-64 text-lg px-8 py-4">
                   Existing Solution
                   <ArrowRight className="ml-2" size={20} />
                 </Button>
               </Link>
-              <Link href="/verify-age">
+              <Link href="/onboard">
                 <Button variant="secondary" className="w-full sm:w-64 text-lg px-8 py-4 bg-white border border-gray-200">
                   Our Solution
                   <ArrowRight className="ml-2" size={20} />
                 </Button>
               </Link>
+              <Link href="/verify-age">
+                <Button variant="primary" className="w-full sm:w-64 text-lg px-8 py-4">
+                  <ShieldCheck className="mr-2" size={20} />
+                  Verify Your Age
+                </Button>
+              </Link>
+              <Link href="/dashboard">
+                <Button variant="secondary" className="w-full sm:w-64 text-lg px-8 py-4 bg-red-50 text-primary border border-red-100 hover:bg-red-100">
+                  <ShieldCheck className="mr-2" size={20} />
+                  Admin SOC
+                </Button>
+              </Link>
             </div>
-            <Link href="/admin/rings">
-              <Button variant="secondary" className="w-full sm:w-auto text-lg px-8 py-4 bg-red-50 text-primary border border-red-100 hover:bg-red-100">
-                <ShieldCheck className="mr-2" size={20} />
-                Admin SOC
-              </Button>
-            </Link>
           </div>
 
           <div className="mt-16 grid grid-cols-2 md:grid-cols-3 gap-8 md:gap-16 pt-8 border-t border-red-200/50">
