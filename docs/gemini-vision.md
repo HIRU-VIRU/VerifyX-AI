@@ -6,11 +6,8 @@ This guide covers setting up and using Google Gemini Vision in the verifyX-ai ba
 
 ## Why Gemini Vision Here
 
-The backend plan (`hackathon/PLAN.md`) uses two OSS models for liveness:
-- `Silent-Face-Anti-Spoofing` (MiniFASNet) — passive liveness
-- `prithivMLmods/deepfake-detector-model-v1` (HuggingFace SigLIP) — deepfake classification
 
-Gemini Vision (`gemini-2.5-pro`) can serve as a **third-layer** analysis or standalone fallback — it accepts raw image bytes, understands face context semantically, and returns structured JSON describing what it sees. Useful for: anomaly explanation, document OCR for KYC, and stage-demo narration of why an image was flagged.
+Gemini Vision (`gemini-2.5-pro`) can serve as a analysis and it accepts raw image bytes, understands face context semantically, and returns structured JSON describing what it sees. Useful for: anomaly explanation, document OCR for KYC, and stage-demo narration of why an image was flagged.
 
 ---
 
