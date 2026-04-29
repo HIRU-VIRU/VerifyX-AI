@@ -8,7 +8,6 @@ export default function LivenessScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [frames, setFrames] = useState<string[]>([]);
   const cameraRef = useRef<any>(null);
 
@@ -37,7 +36,7 @@ export default function LivenessScreen() {
   const startCapture = async () => {
     setIsCapturing(true);
     const capturedFrames: string[] = [];
-    const frameCount = 6;
+    const frameCount = 3;
     const interval = 500;
 
     for (let i = 0; i < frameCount; i++) {
@@ -60,30 +59,13 @@ export default function LivenessScreen() {
 
     setFrames(capturedFrames);
     setIsCapturing(false);
-    await analyzeFrames(capturedFrames);
-  };
-
-  const analyzeFrames = async (capturedFrames: string[]) => {
-    setIsAnalyzing(true);
     
-    try {
-      const result = await api.analyzeLiveness(capturedFrames);
-      
-      router.push({
-        pathname: '/(verify)/result',
-        params: {
-          passed: result.passed.toString(),
-          silentFaceScore: result.scores.silent_face.toString(),
-          deepfakeScore: result.scores.deepfake_hf.toString(),
-          breakdown: JSON.stringify(result.breakdown),
-        },
-      });
-    } catch (error) {
-      console.error('Error analyzing frames:', error);
-      Alert.alert('Error', 'Failed to analyze liveness. Please try again.');
-    } finally {
-      setIsAnalyzing(false);
-    }
+    router.replace({
+      pathname: '/(verify)/analyzing',
+      params: {
+        frames: JSON.stringify(capturedFrames),
+      },
+    });
   };
 
   if (!permission) {
@@ -122,14 +104,7 @@ export default function LivenessScreen() {
             </View>
           )}
           
-          {isAnalyzing && (
-            <View style={styles.analyzingContainer}>
-              <ActivityIndicator size="large" color="#0066ff" />
-              <Text style={styles.analyzingText}>Analyzing...</Text>
-            </View>
-          )}
-          
-          {!isCapturing && !isAnalyzing && countdown === null && (
+          {!isCapturing && countdown === null && (
             <View style={styles.controls}>
               <TouchableOpacity
                 style={styles.captureButton}
