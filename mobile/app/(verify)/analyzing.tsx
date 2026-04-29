@@ -32,9 +32,11 @@ export default function AnalyzingScreen() {
         pathname: '/(verify)/result',
         params: {
           passed: result.passed.toString(),
-          silentFaceScore: result.scores.silent_face.toString(),
-          deepfakeScore: result.scores.deepfake_hf.toString(),
+          livenessScore: result.scores.liveness.toString(),
+          authenticityScore: result.scores.authenticity.toString(),
           breakdown: JSON.stringify(result.breakdown),
+          explanation: result.explanation || '',
+          flags: JSON.stringify(result.flags || []),
         },
       });
     } catch (error) {

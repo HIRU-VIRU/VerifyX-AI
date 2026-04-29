@@ -9,9 +9,11 @@ export default function ResultScreen() {
   const [isIssuing, setIsIssuing] = useState(false);
   
   const passed = params.passed === 'true';
-  const silentFaceScore = parseFloat((Array.isArray(params.silentFaceScore) ? params.silentFaceScore[0] : params.silentFaceScore) || '0');
-  const deepfakeScore = parseFloat((Array.isArray(params.deepfakeScore) ? params.deepfakeScore[0] : params.deepfakeScore) || '0');
+  const livenessScore = parseFloat((Array.isArray(params.livenessScore) ? params.livenessScore[0] : params.livenessScore) || '0');
+  const authenticityScore = parseFloat((Array.isArray(params.authenticityScore) ? params.authenticityScore[0] : params.authenticityScore) || '0');
   const breakdown = params.breakdown ? JSON.parse(params.breakdown as string) : null;
+  const explanation = params.explanation ? (Array.isArray(params.explanation) ? params.explanation[0] : params.explanation) : null;
+  const flags = params.flags ? JSON.parse(params.flags as string) : [];
 
   const handleIssueCredential = async () => {
     setIsIssuing(true);
@@ -56,49 +58,35 @@ export default function ResultScreen() {
 
         <View style={styles.scoresContainer}>
           <View style={styles.scoreCard}>
-            <Text style={styles.scoreLabel}>Silent Face Score</Text>
-            <Text style={[styles.scoreValue, { color: silentFaceScore > 0.85 ? '#00cc66' : '#ff4444' }]}>
-              {(silentFaceScore * 100).toFixed(1)}%
+            <Text style={styles.scoreLabel}>Liveness Score</Text>
+            <Text style={[styles.scoreValue, { color: livenessScore > 0.85 ? '#00cc66' : '#ff4444' }]}>
+              {(livenessScore * 100).toFixed(1)}%
             </Text>
             <View style={styles.progressBar}>
               <View 
                 style={[
                   styles.progressFill, 
-                  { width: `${silentFaceScore * 100}%`, backgroundColor: silentFaceScore > 0.85 ? '#00cc66' : '#ff4444' }
+                  { width: `${livenessScore * 100}%`, backgroundColor: livenessScore > 0.85 ? '#00cc66' : '#ff4444' }
                 ]} 
               />
             </View>
           </View>
 
           <View style={styles.scoreCard}>
-            <Text style={styles.scoreLabel}>Deepfake Detection Score</Text>
-            <Text style={[styles.scoreValue, { color: deepfakeScore > 0.7 ? '#00cc66' : '#ff4444' }]}>
-              {(deepfakeScore * 100).toFixed(1)}%
+            <Text style={styles.scoreLabel}>Authenticity Score</Text>
+            <Text style={[styles.scoreValue, { color: authenticityScore > 0.7 ? '#00cc66' : '#ff4444' }]}>
+              {(authenticityScore * 100).toFixed(1)}%
             </Text>
             <View style={styles.progressBar}>
               <View 
                 style={[
                   styles.progressFill, 
-                  { width: `${deepfakeScore * 100}%`, backgroundColor: deepfakeScore > 0.7 ? '#00cc66' : '#ff4444' }
+                  { width: `${authenticityScore * 100}%`, backgroundColor: authenticityScore > 0.7 ? '#00cc66' : '#ff4444' }
                 ]} 
               />
             </View>
           </View>
         </View>
-
-        {breakdown && (
-          <View style={styles.breakdownContainer}>
-            <Text style={styles.breakdownTitle}>Detailed Breakdown</Text>
-            <View style={styles.breakdownItem}>
-              <Text style={styles.breakdownLabel}>Silent Face Real:</Text>
-              <Text style={styles.breakdownValue}>{(breakdown.silent_face_real * 100).toFixed(1)}%</Text>
-            </View>
-            <View style={styles.breakdownItem}>
-              <Text style={styles.breakdownLabel}>Deepfake Real:</Text>
-              <Text style={styles.breakdownValue}>{(breakdown.deepfake_hf_real * 100).toFixed(1)}%</Text>
-            </View>
-          </View>
-        )}
 
         {passed && (
           <TouchableOpacity
@@ -207,6 +195,19 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#ffffff',
     marginBottom: 12,
+  },
+  explanationText: {
+    fontSize: 14,
+    color: '#aaaaaa',
+    lineHeight: 20,
+  },
+  flagItem: {
+    marginBottom: 6,
+  },
+  flagText: {
+    fontSize: 14,
+    color: '#ffcc00',
+    fontWeight: '600',
   },
   breakdownItem: {
     flexDirection: 'row',
