@@ -89,6 +89,15 @@ export default function OnboardPage() {
               <p className="text-sm text-gray-500 mt-4">
                 Secure Session: <span className="font-mono text-xs">{sessionId}</span>
               </p>
+
+              {/* TODO: Remove this button before final demo */}
+              <Button 
+                variant="secondary" 
+                className="mt-6 border-dashed text-xs opacity-50 hover:opacity-100 transition-opacity" 
+                onClick={() => setStatus("success")}
+              >
+                [Dev: Simulate ZK Success]
+              </Button>
             </div>
           )}
 
