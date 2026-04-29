@@ -5,7 +5,7 @@ import { Buffer } from 'buffer';
 (globalThis as any).global = globalThis;
 (globalThis as any).process = {
   env: {},
-  nextTick: (fn: Function) => setTimeout(fn, 0),
+  nextTick: (fn: Function) => setTimeout(fn as any, 0),
   cwd: () => '/',
   platform: 'android',
 };
