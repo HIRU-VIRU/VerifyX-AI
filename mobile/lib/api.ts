@@ -36,13 +36,17 @@ export interface GeminiLivenessResult {
 export interface LivenessResult {
   passed: boolean;
   scores: {
-    silent_face: number;
-    deepfake_hf: number;
+    liveness: number;
+    authenticity: number;
+    confidence: number;
   };
   breakdown: {
-    silent_face_real: number;
-    deepfake_hf_real: number;
+    liveness_score: number;
+    authenticity_score: number;
+    confidence_score: number;
   };
+  flags?: string[];
+  explanation?: string;
 }
 
 export interface VCRequest {

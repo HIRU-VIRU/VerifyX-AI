@@ -3,7 +3,7 @@ from google import genai
 import os
 
 
-GEMINI_PRO_MODEL   = os.getenv("GEMINI_PRO_MODEL",   "gemini-2.5-pro")
+GEMINI_PRO_MODEL   = os.getenv("GEMINI_PRO_MODEL",   "gemini-2.5-flash")
 GEMINI_FLASH_MODEL = os.getenv("GEMINI_FLASH_MODEL",  "gemini-2.0-flash")
 
 
