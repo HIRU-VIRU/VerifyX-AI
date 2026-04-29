@@ -1,3 +1,7 @@
+import os
+import json
+import tempfile
+import subprocess
 import time
 import uuid
 from typing import Any, Dict, Optional
@@ -68,8 +72,34 @@ def submit_proof(req: SubmitRequest):
         sess["result"] = {"reason": "malformed proof"}
         return {"ok": False, "reason": "malformed proof"}
 
-    # publicSignals[0] should be 1 if circuit asserted age>=18
-    passed = bool(req.publicSignals) and str(req.publicSignals[0]) == "1"
+    # Actual SNARKjs Gross16 Verification
+    try:
+        vkey_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "zk_assets", "verification_key.json")
+        
+        with tempfile.TemporaryDirectory() as tmpdir:
+            proof_path = os.path.join(tmpdir, "proof.json")
+            public_path = os.path.join(tmpdir, "public.json")
+            
+            with open(proof_path, "w") as f:
+                json.dump(req.proof, f)
+            with open(public_path, "w") as f:
+                json.dump(req.publicSignals, f)
+                
+            # Run actual ZK proof verification via node snarkjs cli!
+            verify_cmd = subprocess.run(
+                ["npx", "snarkjs", "groth16", "verify", vkey_path, public_path, proof_path],
+                capture_output=True,
+                text=True
+            )
+            
+            passed = verify_cmd.returncode == 0 and "OK" in verify_cmd.stdout
+            if not passed:
+                print(f"[ZK Verify Failed] snarkjs output: {verify_cmd.stdout} {verify_cmd.stderr}")
+                
+    except Exception as e:
+        print(f"[ZK Error] {e}")
+        passed = False
+
     sess["status"] = "verified" if passed else "failed"
     sess["result"] = {
         "passed": passed,
