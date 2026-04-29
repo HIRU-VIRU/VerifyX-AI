@@ -38,6 +38,8 @@ export default function AdminRingsDashboard() {
   const [revealedNodeIds, setRevealedNodeIds] = useState<string[]>([]);
   const [visibleThreatCount, setVisibleThreatCount] = useState(0);
   const hadAttackRef = useRef(false); // tracks if attack started THIS session
+  const consecutiveFailuresRef = useRef(0);
+  const backendDownLoggedRef = useRef(false);
 
   useEffect(() => {
     if (attackActive && !attackRevealed && hadAttackRef.current) {
@@ -74,56 +76,86 @@ export default function AdminRingsDashboard() {
     }
   }, [logs]);
 
-  const loadData = async () => {
+  const safeFetch = async (url: string, init?: RequestInit) => {
     try {
-      const summaryRes = await fetch(`${BACKEND_URL}/anomaly/summary`);
-      let attackNow = false;
-      if (summaryRes.ok) {
-        const newSum = await summaryRes.json();
-        if (newSum.ringsDetected > 0) {
-          attackNow = true;
-        }
-        setSummary(prev => {
-          if (newSum.ringsDetected > prev.ringsDetected && prev.ringsDetected === 0) {
-            // Fresh attack started this session
-            hadAttackRef.current = true;
-            appendLog(`⚠️ SYNTHETIC RING DETECTED (${newSum.ringsDetected} rings active)`);
-            appendLog(`⛔ ATTACK FOUND: Blocking flagged IP and Device IDs... Isolating Tamil Nadu Node clusters.`);
-          } else if (newSum.ringsDetected > 0 && newSum.ringsDetected === prev.ringsDetected && hadAttackRef.current) {
-            if (Math.random() > 0.5) {
-               appendLog(`[DEFENSE] Intercepting rogue connection from blocked IP subnet...`);
-               appendLog(`[DEFENSE] Dropping packets from flagged device signature.`);
-            }
-          }
-          return newSum;
-        });
-      }
-      // Only activate attack flow if it started this session
-      setAttackActive(attackNow && hadAttackRef.current);
+      return await fetch(url, init);
+    } catch {
+      return null;
+    }
+  };
 
-      const graphRes = await fetch(`${BACKEND_URL}/anomaly/graph`);
-      if (graphRes.ok) {
-        const newGraph = await graphRes.json();
-        setGraph(prev => {
-          if (newGraph.nodes.length > prev.nodes.length) {
-            appendLog(`[INFO] Network topology updated - ${newGraph.nodes.length} nodes active`);
-          }
-          return newGraph;
-        });
+  const loadData = async () => {
+    const summaryRes = await safeFetch(`${BACKEND_URL}/anomaly/summary`);
+    if (!summaryRes) {
+      consecutiveFailuresRef.current += 1;
+      if (!backendDownLoggedRef.current) {
+        appendLog("[ERROR] Failed to connect to SOC backend service.");
+        backendDownLoggedRef.current = true;
       }
-    } catch (error) {
-      console.error("Failed to load anomaly data", error);
-      appendLog("[ERROR] Failed to connect to SOC backend service.");
+      return;
+    }
+    if (consecutiveFailuresRef.current > 0) {
+      appendLog("[INFO] SOC backend reconnected.");
+    }
+    consecutiveFailuresRef.current = 0;
+    backendDownLoggedRef.current = false;
+
+    let attackNow = false;
+    if (summaryRes.ok) {
+      const newSum = await summaryRes.json();
+      if (newSum.ringsDetected > 0) {
+        attackNow = true;
+      }
+      setSummary(prev => {
+        if (newSum.ringsDetected > prev.ringsDetected && prev.ringsDetected === 0) {
+          hadAttackRef.current = true;
+          appendLog(`⚠️ SYNTHETIC RING DETECTED (${newSum.ringsDetected} rings active)`);
+          appendLog(`⛔ ATTACK FOUND: Blocking flagged IP and Device IDs... Isolating Tamil Nadu Node clusters.`);
+        } else if (newSum.ringsDetected > 0 && newSum.ringsDetected === prev.ringsDetected && hadAttackRef.current) {
+          if (Math.random() > 0.5) {
+             appendLog(`[DEFENSE] Intercepting rogue connection from blocked IP subnet...`);
+             appendLog(`[DEFENSE] Dropping packets from flagged device signature.`);
+          }
+        }
+        return newSum;
+      });
+    }
+    setAttackActive(attackNow && hadAttackRef.current);
+
+    const graphRes = await safeFetch(`${BACKEND_URL}/anomaly/graph`);
+    if (graphRes && graphRes.ok) {
+      const newGraph = await graphRes.json();
+      setGraph(prev => {
+        if (newGraph.nodes.length > prev.nodes.length) {
+          appendLog(`[INFO] Network topology updated - ${newGraph.nodes.length} nodes active`);
+        }
+        return newGraph;
+      });
     }
   };
 
   useEffect(() => {
-    generateBaseline();
-    const intervalId = setInterval(() => {
-      loadData();
-    }, 1500);
+    let cancelled = false;
+    let timeoutId: ReturnType<typeof setTimeout>;
 
-    return () => clearInterval(intervalId);
+    const tick = async () => {
+      if (cancelled) return;
+      await loadData();
+      if (cancelled) return;
+      const delay = consecutiveFailuresRef.current > 0
+        ? Math.min(30000, 1500 * 2 ** Math.min(consecutiveFailuresRef.current, 5))
+        : 1500;
+      timeoutId = setTimeout(tick, delay);
+    };
+
+    generateBaseline().then(() => {
+      if (!cancelled) timeoutId = setTimeout(tick, 1500);
+    });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeoutId);
+    };
   }, []);
 
   // Idle background logs
@@ -141,46 +173,43 @@ export default function AdminRingsDashboard() {
   const generateBaseline = async () => {
     setIsGenerating(true);
     appendLog("[ACTION] Generating organic baseline traffic...");
-    // Reset attack state for a clean session
     setAttackActive(false);
     setAttackRevealed(false);
     setRevealedNodeIds([]);
     setVisibleThreatCount(0);
     hadAttackRef.current = false;
-    try {
-      // Clear previous
-      await fetch(`${BACKEND_URL}/anomaly/reset`, { method: "POST" });
-      setLogs(["[SYSTEM] Initializing Tamil Nadu regional SOC monitoring..."]);
-      
-      // Generate 10 organic users
-      const promises = Array.from({ length: 10 }).map((_, i) => {
-        const ip = `1${i}.4${Math.floor(Math.random()*9)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`;
-        return fetch(`${BACKEND_URL}/anomaly/ingest`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userId: `OrganicUser_${i+1}`,
-            fingerprintHash: `fp_${Math.random().toString(36).substring(7)}`,
-            overrideIp: ip,
-            deviceFingerprint: {
-              deviceId: `dev_${i}`,
-              deviceName: "Generic Phone",
-              osVersion: "12",
-              appVersion: "1.0",
-              networkType: "LTE"
-            }
-          })
-        });
-      });
-      await Promise.all(promises);
-      await loadData();
-      appendLog("[SUCCESS] Organic baseline generated successfully within TN Region.");
-    } catch (error) {
-      console.error("Failed to generate baseline", error);
+
+    const resetRes = await safeFetch(`${BACKEND_URL}/anomaly/reset`, { method: "POST" });
+    if (!resetRes) {
       appendLog("[ERROR] Failed to generate traffic baseline. Verify backend status.");
-    } finally {
       setIsGenerating(false);
+      return;
     }
+    setLogs(["[SYSTEM] Initializing Tamil Nadu regional SOC monitoring..."]);
+
+    const promises = Array.from({ length: 10 }).map((_, i) => {
+      const ip = `1${i}.4${Math.floor(Math.random()*9)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`;
+      return safeFetch(`${BACKEND_URL}/anomaly/ingest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: `OrganicUser_${i+1}`,
+          fingerprintHash: `fp_${Math.random().toString(36).substring(7)}`,
+          overrideIp: ip,
+          deviceFingerprint: {
+            deviceId: `dev_${i}`,
+            deviceName: "Generic Phone",
+            osVersion: "12",
+            appVersion: "1.0",
+            networkType: "LTE"
+          }
+        })
+      });
+    });
+    await Promise.all(promises);
+    await loadData();
+    appendLog("[SUCCESS] Organic baseline generated successfully within TN Region.");
+    setIsGenerating(false);
   };
 
   return (
