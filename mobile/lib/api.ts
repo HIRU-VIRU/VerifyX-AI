@@ -159,6 +159,74 @@ class ApiClient {
     });
   }
 
+  async issueDOBCredential(args: {
+    dob: string;
+    name?: string;
+  }): Promise<{
+    status: string;
+    issuer_did: string;
+    credential: string;
+    decoded_payload: any;
+  }> {
+    return this.request('/issue-vc', {
+      method: 'POST',
+      body: JSON.stringify({
+        dob: args.dob,
+        name: args.name ?? 'VerifyX User',
+      }),
+    });
+  }
+
+  async submitVerifySession(args: {
+    verifierUrl: string;
+    sessionId: string;
+    proof: any;
+    publicSignals: any[];
+    vc?: string;
+  }): Promise<{ ok: boolean; passed?: boolean; reason?: string }> {
+    const url = `${args.verifierUrl.replace(/\/$/, '')}/verify-session/submit`;
+    console.log('[API] POST', url);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true',
+      },
+      body: JSON.stringify({
+        sessionId: args.sessionId,
+        proof: args.proof,
+        publicSignals: args.publicSignals,
+        vc: args.vc,
+      }),
+    });
+    if (!res.ok) throw new Error(`submit failed: ${res.status}`);
+    return res.json() as Promise<{ ok: boolean; passed?: boolean; reason?: string }>;
+  }
+
+  async rejectVerifySession(args: {
+    verifierUrl: string;
+    sessionId: string;
+    code: 'underage' | 'no_credential' | 'user_cancelled' | 'error';
+    reason: string;
+  }): Promise<{ ok: boolean }> {
+    const url = `${args.verifierUrl.replace(/\/$/, '')}/verify-session/reject`;
+    console.log('[API] POST', url, args.code);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true',
+      },
+      body: JSON.stringify({
+        sessionId: args.sessionId,
+        code: args.code,
+        reason: args.reason,
+      }),
+    });
+    if (!res.ok) throw new Error(`reject failed: ${res.status}`);
+    return res.json() as Promise<{ ok: boolean }>;
+  }
+
   async verifyVC(vc: string): Promise<{ verified: boolean; payload: any }> {
     return this.request<{ verified: boolean; payload: any }>('/vc/verify', {
       method: 'POST',

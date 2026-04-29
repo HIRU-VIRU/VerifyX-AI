@@ -7,3 +7,5 @@ pillow
 cryptography
 requests
 google-genai
+PyJWT
+base58

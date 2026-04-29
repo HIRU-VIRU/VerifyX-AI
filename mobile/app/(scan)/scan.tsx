@@ -27,9 +27,17 @@ export default function ScanScreen() {
       } else if (data.startsWith('verifyx://')) {
         const url = new URL(data);
         const session = url.searchParams.get('session');
+        const verifier = url.searchParams.get('verifier');
         const request = url.searchParams.get('request');
-        
-        if (session) {
+
+        const isVerifyAction = url.host === 'verify' || data.startsWith('verifyx://verify');
+
+        if (isVerifyAction && session && verifier) {
+          router.push({
+            pathname: '/(verify)/age-verify' as any,
+            params: { session, verifier },
+          });
+        } else if (session) {
           router.push({
             pathname: '/(wallet)/vault',
             params: { session, ...(request ? { request } : {}) },

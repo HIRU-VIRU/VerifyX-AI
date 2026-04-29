@@ -36,6 +36,12 @@ export default function Home() {
                 <ArrowRight className="ml-2" size={20} />
               </Button>
             </Link>
+            <Link href="/verify-age">
+              <Button variant="primary" className="w-full sm:w-auto text-lg px-8 py-4 bg-accent text-white">
+                <ShieldCheck className="mr-2" size={20} />
+                Verify Your Age
+              </Button>
+            </Link>
             <Link href="/onboard">
               <Button variant="secondary" className="w-full sm:w-auto text-lg px-8 py-4 bg-white border border-gray-200">
                 Log In

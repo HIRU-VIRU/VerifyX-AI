@@ -64,8 +64,18 @@ export default function VaultScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Your Credentials</Text>
-        <Text style={styles.subtitle}>{vcs.length} credential(s) stored</Text>
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>Your Credentials</Text>
+            <Text style={styles.subtitle}>{vcs.length} credential(s) stored</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => router.push('/(wallet)/add-credential')}
+          >
+            <Text style={styles.addButtonText}>+ Add</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView style={styles.content}>
@@ -116,6 +126,12 @@ export default function VaultScreen() {
                       <Text style={styles.claimValue}>{claims.dob}</Text>
                     </View>
                   )}
+                  {claims.birth_year && !claims.dob && (
+                    <View style={styles.claimRow}>
+                      <Text style={styles.claimLabel}>Birth Year:</Text>
+                      <Text style={styles.claimValue}>{claims.birth_year}</Text>
+                    </View>
+                  )}
                   {claims.kyc !== undefined && (
                     <View style={styles.claimRow}>
                       <Text style={styles.claimLabel}>KYC Status:</Text>
@@ -160,6 +176,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#1a1a1a',
   },
+  headerRow: { flexDirection: 'row', alignItems: 'center' },
+  addButton: {
+    backgroundColor: '#0066ff',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  addButtonText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
