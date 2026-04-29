@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QRCode } from "../../components/ui/QRCode";
-import { Card } from "../../components/ui/Card";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import {
@@ -28,10 +27,12 @@ type Result = {
 };
 
 const FAILURE_COPY: Record<string, string> = {
-  underage: "User is under 18. Wallet refused to issue a proof.",
-  no_credential: "User has no age credential in their VerifyX wallet.",
-  user_cancelled: "User cancelled the verification on their phone.",
-  error: "Verification error during proof generation.",
+  underage:
+    "Your phone confirmed you don't meet the age requirement, so it refused to issue a proof.",
+  no_credential:
+    "There's no age credential in this VerifyX wallet yet. Add your date of birth in the app first.",
+  user_cancelled: "You cancelled the request on your phone.",
+  error: "Something went wrong while generating the proof.",
 };
 
 const NGROK_HEADERS = { "ngrok-skip-browser-warning": "true" } as Record<string, string>;
@@ -53,7 +54,7 @@ export default function VerifyAgePage() {
     try {
       handledRef.current = false;
       setLogs([]);
-      addLog("Initializing secure verification session...", "system");
+      addLog("Opening a verification session...", "system");
       setStatus("init");
       setSessionId("");
       setResult(null);
@@ -69,7 +70,10 @@ export default function VerifyAgePage() {
       }
       setSessionId(data.sessionId);
       setStatus("pending");
-      addLog(`Session active. Waiting for ZK Proof from mobile device... (ID: ${data.sessionId.slice(0, 8)}...)`, "system");
+      addLog(
+        `Session ready. Waiting for someone to scan the QR... (id: ${data.sessionId.slice(0, 8)}...)`,
+        "system"
+      );
     } catch (e: any) {
       console.error(e);
       setStatus("error");
