@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function Index() {
   return (
@@ -24,29 +25,43 @@ export default function Index() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Your Credentials</Text>
-          <Text style={styles.cardDescription}>
-            View and manage your verifiable credentials
-          </Text>
+        {/* Side-by-side buttons with icons */}
+        <View style={styles.row}>
           <TouchableOpacity
-            style={styles.button}
+            style={styles.halfCard}
             onPress={() => router.push('/(wallet)/vault')}
           >
-            <Text style={styles.buttonText}>Open Vault</Text>
+            <Ionicons name="wallet-outline" size={32} color="#0066ff" style={styles.icon} />
+            <Text style={styles.halfCardTitle}>Your Credentials</Text>
+            <Text style={styles.halfCardDesc}>View your vault</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.halfCard}
+            onPress={() => router.push('/(scan)/scan')}
+          >
+            <Ionicons name="qr-code-outline" size={32} color="#0066ff" style={styles.icon} />
+            <Text style={styles.halfCardTitle}>Scan QR Code</Text>
+            <Text style={styles.halfCardDesc}>Share credentials</Text>
           </TouchableOpacity>
         </View>
 
+        {/* Logged in applications view */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Scan QR Code</Text>
-          <Text style={styles.cardDescription}>
-            Scan a QR code to share your credentials
-          </Text>
+          <View style={styles.rowCenter}>
+            <Ionicons name="apps-outline" size={28} color="#0066ff" style={{ marginRight: 16 }} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>Logged in applications</Text>
+              <Text style={styles.cardDescription}>
+                Manage sites connected to your VerifyX account
+              </Text>
+            </View>
+          </View>
           <TouchableOpacity
-            style={styles.button}
-            onPress={() => router.push('/(scan)/scan')}
+            style={styles.buttonSecondary}
+            onPress={() => router.push('/(wallet)/applications')}
           >
-            <Text style={styles.buttonText}>Scan QR</Text>
+            <Text style={styles.buttonTextSecondary}>View Applications</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -83,17 +98,50 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 20,
   },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+    gap: 12,
+  },
+  rowCenter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  halfCard: {
+    flex: 1,
+    backgroundColor: '#1a1a1a',
+    borderRadius: 12,
+    padding: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  icon: {
+    marginBottom: 12,
+  },
   cardTitle: {
     fontSize: 20,
     fontWeight: 'bold',
     color: '#ffffff',
     marginBottom: 8,
   },
+  halfCardTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    marginBottom: 6,
+    textAlign: 'center',
+  },
   cardDescription: {
     fontSize: 14,
     color: '#aaaaaa',
-    marginBottom: 16,
     lineHeight: 20,
+  },
+  halfCardDesc: {
+    fontSize: 12,
+    color: '#aaaaaa',
+    textAlign: 'center',
   },
   button: {
     backgroundColor: '#0066ff',
@@ -101,8 +149,23 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 24,
     alignItems: 'center',
+    marginTop: 16,
+  },
+  buttonSecondary: {
+    backgroundColor: '#2a2a2a',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#333333',
   },
   buttonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  buttonTextSecondary: {
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
