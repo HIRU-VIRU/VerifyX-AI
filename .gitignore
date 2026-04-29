@@ -2,3 +2,8 @@
 copilot-instructions.md
 tasks/
 node_modules/
+venv/
+.venv/
+dist/
+build/
+__pycache__/
