@@ -105,23 +105,10 @@ export default function ResultScreen() {
               />
             </View>
           </View>
-
-          {!!explanation && (
-            <View style={styles.explanationCard}>
-              <Text style={styles.explanationLabel}>Model rationale</Text>
-              <Text style={styles.explanationText}>{explanation}</Text>
-            </View>
-          )}
         </View>
 
         {passed && inFaceThenAgeFlow && (
           <>
-            <View style={styles.privacyNote}>
-              <Text style={styles.privacyNoteTitle}>What {verifierHost} sees so far</Text>
-              <Text style={styles.privacyNoteText}>
-                A single bit: “face verified.” Scores, frames, and the AI rationale stay on this phone.
-              </Text>
-            </View>
             <TouchableOpacity style={styles.button} onPress={handleVerifyAgeNext}>
               <Text style={styles.buttonText}>Verify your age next →</Text>
             </TouchableOpacity>

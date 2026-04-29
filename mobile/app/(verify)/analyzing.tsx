@@ -109,7 +109,8 @@ export default function AnalyzingScreen() {
       {isAnalyzing && (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#0066ff" />
-          <Text style={styles.loadingText}>Running AI Models...</Text>
+          <Text style={styles.loadingText}>Running ML Models...</Text>
+          <Text style={styles.subLoadingText}>Please keep your device steady</Text>
         </View>
       )}
     </View>
