@@ -29,14 +29,22 @@ export default function ScanScreen() {
         const session = url.searchParams.get('session');
         const verifier = url.searchParams.get('verifier');
         const request = url.searchParams.get('request');
+        const flow = url.searchParams.get('flow');
 
         const isVerifyAction = url.host === 'verify' || data.startsWith('verifyx://verify');
 
         if (isVerifyAction && session && verifier) {
-          router.push({
-            pathname: '/(verify)/age-verify' as any,
-            params: { session, verifier },
-          });
+          if (flow === 'face_then_age') {
+            router.push({
+              pathname: '/(verify)/liveness' as any,
+              params: { session, verifier, flow },
+            });
+          } else {
+            router.push({
+              pathname: '/(verify)/age-verify' as any,
+              params: { session, verifier },
+            });
+          }
         } else if (session) {
           router.push({
             pathname: '/(wallet)/vault',

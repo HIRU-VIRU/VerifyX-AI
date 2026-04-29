@@ -11,7 +11,7 @@ export interface StoredVC {
   expiresAt: string;
 }
 
-export async function saveVC(vc: string): Promise<void> {
+export async function saveVC(vc: string): Promise<StoredVC> {
   try {
     const payload = decodeJWT(vc);
     const storedVC: StoredVC = {
@@ -26,6 +26,7 @@ export async function saveVC(vc: string): Promise<void> {
     const updatedVCs = [...existingVCs, storedVC];
     
     await SecureStore.setItemAsync(VC_STORAGE_KEY, JSON.stringify(updatedVCs));
+    return storedVC;
   } catch (error) {
     console.error('Error saving VC:', error);
     throw error;

@@ -134,6 +134,9 @@ export default function VerifyAgePage() {
         setResult({ passed: false, code, reason });
       }
     } catch (e) {
+      if (e instanceof Error && e.message.includes("Failed to fetch")) {
+        return; // Ignore network connectivity errors during polling
+      }
       console.error("Poll err", e);
     }
   };

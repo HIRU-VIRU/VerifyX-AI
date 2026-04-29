@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image, ActivityIndicator, Alert, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Image, ActivityIndicator, Alert } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { api } from '../../lib/api';
 
 export default function AnalyzingScreen() {
-  const params = useLocalSearchParams();
+  const params = useLocalSearchParams<{ frames?: string; session?: string; verifier?: string }>();
   const [frames, setFrames] = useState<string[]>([]);
   const [isAnalyzing, setIsAnalyzing] = useState(true);
+
+  const sessionId = (params.session as string) ?? '';
+  const verifierUrl = (params.verifier as string) ?? '';
 
   useEffect(() => {
     if (params.frames) {
@@ -22,12 +25,42 @@ export default function AnalyzingScreen() {
     } else {
       router.back();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.frames]);
 
+  const pushStage = async (stage: string) => {
+    if (!sessionId || !verifierUrl) return;
+    try {
+      await api.setVerifyStage({ verifierUrl, sessionId, stage });
+    } catch (e) {
+      console.warn('stage push failed', stage, e);
+    }
+  };
+
   const analyzeFrames = async (capturedFrames: string[]) => {
+    pushStage('face_processing');
     try {
       const result = await api.analyzeLiveness(capturedFrames);
-      
+
+      if (result.passed && sessionId && verifierUrl) {
+        try {
+          await api.markFacePassed({ verifierUrl, sessionId });
+        } catch (e) {
+          console.warn('mark face-passed failed', e);
+        }
+      } else if (!result.passed && sessionId && verifierUrl) {
+        try {
+          await api.rejectVerifySession({
+            verifierUrl,
+            sessionId,
+            code: 'error',
+            reason: 'liveness check failed',
+          });
+        } catch (e) {
+          console.warn('reject failed', e);
+        }
+      }
+
       router.replace({
         pathname: '/(verify)/result',
         params: {
@@ -37,10 +70,22 @@ export default function AnalyzingScreen() {
           breakdown: JSON.stringify(result.breakdown),
           explanation: result.explanation || '',
           flags: JSON.stringify(result.flags || []),
+          ...(sessionId ? { session: sessionId } : {}),
+          ...(verifierUrl ? { verifier: verifierUrl } : {}),
         },
       });
     } catch (error) {
       console.error('Error analyzing frames:', error);
+      if (sessionId && verifierUrl) {
+        try {
+          await api.rejectVerifySession({
+            verifierUrl,
+            sessionId,
+            code: 'error',
+            reason: 'liveness analysis error',
+          });
+        } catch {}
+      }
       Alert.alert('Error', 'Failed to analyze liveness. Please try again.');
       router.back();
     } finally {
@@ -52,7 +97,7 @@ export default function AnalyzingScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Analyzing Liveness</Text>
       <Text style={styles.subtitle}>Please wait while we verify your identity...</Text>
-      
+
       <View style={styles.imageGrid}>
         {frames.map((uri, index) => (
           <View key={index} style={styles.imageContainer}>

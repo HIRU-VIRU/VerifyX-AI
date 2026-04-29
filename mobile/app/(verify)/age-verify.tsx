@@ -13,10 +13,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { listVCs, getVCClaims, isVCExpired, StoredVC } from '../../lib/vc';
 import ZKProofWebview, { ZKInput, ZKProof } from '../../lib/zkWebview';
 import { api } from '../../lib/api';
+import { DigiLockerFlow } from '../../components/DigiLockerFlow';
 
 type Stage =
   | 'loading_credential'
   | 'no_credential'
+  | 'importing_credential'
+  | 'awaiting_proof_generation'
   | 'underage'
   | 'webview_ready'
   | 'fetch_assets'
@@ -38,7 +41,15 @@ const STAGE_COPY: Record<Stage, StageMeta> = {
   },
   no_credential: {
     title: 'No age credential found',
-    desc: 'Add your date of birth to the VerifyX wallet first, then come back to this screen.',
+    desc: 'Import your date of birth from DigiLocker securely to continue with verification.',
+  },
+  importing_credential: {
+    title: 'Connecting to DigiLocker',
+    desc: 'Securely pulling your date of birth from government records.',
+  },
+  awaiting_proof_generation: {
+    title: 'Ready to Generate Proof',
+    desc: 'Your credential was successfully imported. Tap "Generate Proof" to complete verification.',
   },
   underage: {
     title: "You're not old enough yet",
@@ -72,7 +83,7 @@ const STAGE_COPY: Record<Stage, StageMeta> = {
 };
 
 const STEPS: { key: Stage[]; label: string; sub: string }[] = [
-  { key: ['loading_credential'], label: 'Find your credential', sub: 'Encrypted JWT-VC in secure storage' },
+  { key: ['loading_credential', 'no_credential', 'importing_credential', 'awaiting_proof_generation'], label: 'Find your credential', sub: 'Encrypted JWT-VC in secure storage' },
   { key: ['webview_ready', 'fetch_assets'], label: 'Load the puzzle', sub: 'Circom AgeCheck circuit + proving key' },
   { key: ['generate_proof'], label: 'Solve it on this phone', sub: 'Groth16 zk-SNARK proof' },
   { key: ['submit'], label: 'Send only the answer', sub: 'No DOB. No name. No PII.' },
@@ -150,12 +161,12 @@ export default function AgeVerifyScreen() {
 
   // Elapsed timer
   useEffect(() => {
-    if (stage === 'success' || stage === 'failed' || stage === 'error' || stage === 'underage' || stage === 'no_credential') return;
+    if (stage === 'success' || stage === 'failed' || stage === 'error' || stage === 'underage' || stage === 'no_credential' || stage === 'importing_credential' || stage === 'awaiting_proof_generation') return;
     const id = setInterval(() => setElapsedMs(Date.now() - startedRef.current), 100);
     return () => clearInterval(id);
   }, [stage]);
 
-  const reportRejection = async (code: 'underage' | 'no_credential' | 'error', reason: string) => {
+  const reportRejection = async (code: 'underage' | 'no_credential' | 'user_cancelled' | 'error', reason: string) => {
     if (rejectedRef.current || !sessionId || !verifierUrl) return;
     rejectedRef.current = true;
     try {
@@ -177,7 +188,7 @@ export default function AgeVerifyScreen() {
         const picked = pickAgeVC(vcs);
         if (!picked) {
           setStage('no_credential');
-          await reportRejection('no_credential', 'User has no age credential in wallet');
+          // Allow in-flow digilocker import. Do not report rejection yet.
           return;
         }
         const claims = getVCClaims(picked);
@@ -209,6 +220,9 @@ export default function AgeVerifyScreen() {
 
   const onProof = async (proof: ZKProof) => {
     setStage('submit');
+    try {
+      await api.setVerifyStage({ verifierUrl, sessionId, stage: 'age_proving' });
+    } catch {}
     const preview = JSON.stringify(proof.proof).slice(0, 56) + '…';
     setProofPreview(preview);
     try {
@@ -243,7 +257,39 @@ export default function AgeVerifyScreen() {
 
   const copy = STAGE_COPY[stage];
   const isWebviewActive = stage === 'webview_ready' || stage === 'fetch_assets' || stage === 'generate_proof';
-  const isTerminal = stage === 'success' || stage === 'failed' || stage === 'error' || stage === 'underage' || stage === 'no_credential';
+  const isTerminal = stage === 'success' || stage === 'failed' || stage === 'error' || stage === 'underage' || stage === 'no_credential' || stage === 'awaiting_proof_generation';
+
+  if (stage === 'importing_credential') {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#000', paddingTop: 60, paddingBottom: 20 }}>
+        <DigiLockerFlow
+          onComplete={(newVc) => {
+            const claims = getVCClaims(newVc);
+            setVcClaims(claims);
+            const by = birthYearOf(newVc);
+            if (!by) {
+               setStage('error');
+               setErrorMsg('Credential missing birth_year');
+               reportRejection('error', 'credential missing birth_year');
+               return;
+            }
+            const currentYear = new Date().getFullYear();
+            if (currentYear - by < 18) {
+              setStage('underage');
+              reportRejection('underage', `Computed age ${currentYear - by} < 18`);
+              return;
+            }
+            setVc(newVc);
+            setZkInput({ birthYear: by, currentYear, ageThreshold: 18 });
+            setStage('awaiting_proof_generation');
+          }}
+          onCancel={() => {
+            setStage('no_credential');
+          }}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -361,18 +407,37 @@ export default function AgeVerifyScreen() {
         {/* Terminal actions */}
         {isTerminal && (
           <View style={styles.actions}>
+            {stage === 'success' && <SuccessBurst />}
             <TouchableOpacity
-              style={styles.button}
-              onPress={() => router.replace('/')}
+              style={[styles.button, stage === 'success' && styles.buttonSuccess]}
+              onPress={() => {
+                if (stage === 'no_credential' && !rejectedRef.current) {
+                  reportRejection('user_cancelled', 'User navigated back to home before proving');
+                }
+                router.replace('/');
+              }}
             >
-              <Text style={styles.buttonText}>{stage === 'success' ? 'Done' : 'Back to Home'}</Text>
+              <Text style={styles.buttonText}>
+                {stage === 'success' ? 'Verification Complete ✓' : 'Back to Home'}
+              </Text>
             </TouchableOpacity>
             {stage === 'no_credential' && (
               <TouchableOpacity
                 style={[styles.button, styles.buttonPrimary]}
-                onPress={() => router.replace('/(wallet)/add-credential')}
+                onPress={() => setStage('importing_credential')}
               >
-                <Text style={styles.buttonText}>Add Credential</Text>
+                <Text style={styles.buttonText}>Import from DigiLocker</Text>
+              </TouchableOpacity>
+            )}
+            {stage === 'awaiting_proof_generation' && (
+              <TouchableOpacity
+                style={[styles.button, styles.buttonPrimary]}
+                onPress={() => {
+                  startedRef.current = Date.now();
+                  setStage('webview_ready');
+                }}
+              >
+                <Text style={styles.buttonText}>Generate Proof</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -389,6 +454,45 @@ export default function AgeVerifyScreen() {
         />
       )}
     </View>
+  );
+}
+
+function SuccessBurst() {
+  const scale = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.parallel([
+      Animated.spring(scale, { toValue: 1, friction: 4, tension: 80, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 400, useNativeDriver: true }),
+    ]).start();
+  }, [scale, opacity]);
+  return (
+    <Animated.View
+      style={{
+        alignItems: 'center',
+        marginBottom: 18,
+        opacity,
+        transform: [{ scale }],
+      }}
+    >
+      <View
+        style={{
+          width: 80,
+          height: 80,
+          borderRadius: 40,
+          backgroundColor: '#003e1f',
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderWidth: 3,
+          borderColor: '#00cc66',
+        }}
+      >
+        <Text style={{ color: '#00cc66', fontSize: 40, fontWeight: '900' }}>✓</Text>
+      </View>
+      <Text style={{ color: '#00cc66', fontSize: 14, fontWeight: '800', letterSpacing: 1.5, marginTop: 10 }}>
+        VERIFICATION COMPLETE
+      </Text>
+    </Animated.View>
   );
 }
 
@@ -509,5 +613,6 @@ const styles = StyleSheet.create({
     borderColor: '#2a2a2a',
   },
   buttonPrimary: { backgroundColor: '#0066ff', borderColor: '#0066ff' },
+  buttonSuccess: { backgroundColor: '#00cc66', borderColor: '#00cc66' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });
