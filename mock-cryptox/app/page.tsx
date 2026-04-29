@@ -19,34 +19,31 @@ export default function Home() {
           <Badge variant="success" className="mb-8 px-4 py-1.5 text-sm">
             🚀 New: Instant ZK Onboarding Live
           </Badge>
-          
+
           <h1 className="text-5xl md:text-[72px] font-extrabold tracking-tight text-gray-900 leading-tight mb-6 max-w-4xl">
             India's Simplest <br className="hidden md:block" />
             <span className="text-accent">Crypto Exchange</span>
           </h1>
-          
+
           <p className="text-xl md:text-2xl text-gray-700 mb-10 max-w-2xl font-medium">
             Start investing in 100+ cryptocurrencies. Secure, compliant, and privacy-first with VerifyX zero-knowledge verification.
           </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-            <Link href="/onboard">
-              <Button variant="primary" className="w-full sm:w-auto text-lg px-8 py-4">
-                Create Account
-                <ArrowRight className="ml-2" size={20} />
-              </Button>
-            </Link>
-            <Link href="/verify-age">
-              <Button variant="primary" className="w-full sm:w-auto text-lg px-8 py-4 bg-accent text-white">
-                <ShieldCheck className="mr-2" size={20} />
-                Verify Your Age
-              </Button>
-            </Link>
-            <Link href="/onboard">
-              <Button variant="secondary" className="w-full sm:w-auto text-lg px-8 py-4 bg-white border border-gray-200">
-                Log In
-              </Button>
-            </Link>
+
+          <div className="flex flex-col items-center gap-6 w-full">
+            <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto justify-center">
+              <Link href="/onboard">
+                <Button variant="primary" className="w-full sm:w-64 text-lg px-8 py-4">
+                  Existing Solution
+                  <ArrowRight className="ml-2" size={20} />
+                </Button>
+              </Link>
+              <Link href="/verify-age">
+                <Button variant="secondary" className="w-full sm:w-64 text-lg px-8 py-4 bg-white border border-gray-200">
+                  Our Solution
+                  <ArrowRight className="ml-2" size={20} />
+                </Button>
+              </Link>
+            </div>
             <Link href="/admin/rings">
               <Button variant="secondary" className="w-full sm:w-auto text-lg px-8 py-4 bg-red-50 text-primary border border-red-100 hover:bg-red-100">
                 <ShieldCheck className="mr-2" size={20} />
@@ -75,14 +72,14 @@ export default function Home() {
       {/* Features grid */}
       <section className="py-24 container mx-auto px-4 md:px-6">
         <h2 className="text-3xl md:text-4xl font-bold text-center text-gray-900 mb-16">Why Trade on CryptoX?</h2>
-        
+
         <div className="grid md:grid-cols-3 gap-8">
           <div className="bg-gray-50 rounded-2xl p-8 border border-gray-100">
             <ShieldCheck className="text-primary w-12 h-12 mb-6" />
             <h3 className="text-xl font-bold text-gray-900 mb-3">Absolute Security</h3>
             <p className="text-gray-600">100% compliant but 100% private. We verify your identity using ZK-Proofs, meaning we never store your actual age or name. Just mathematical proof.</p>
           </div>
-          
+
           <div className="bg-gray-50 rounded-2xl p-8 border border-gray-100">
             <Zap className="text-primary w-12 h-12 mb-6" />
             <h3 className="text-xl font-bold text-gray-900 mb-3">Instant KYC</h3>
@@ -111,40 +108,40 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <CryptoCard 
-              name="Bitcoin" 
-              symbol="BTC" 
-              price="₹54,32,000" 
-              change="+2.40%" 
+            <CryptoCard
+              name="Bitcoin"
+              symbol="BTC"
+              price="₹54,32,000"
+              change="+2.40%"
               isPositive={true}
-              icon={<Bitcoin strokeWidth={1.5} />} 
+              icon={<Bitcoin strokeWidth={1.5} />}
             />
-            <CryptoCard 
-              name="Ethereum" 
-              symbol="ETH" 
-              price="₹2,85,400" 
-              change="+1.20%" 
+            <CryptoCard
+              name="Ethereum"
+              symbol="ETH"
+              price="₹2,85,400"
+              change="+1.20%"
               isPositive={true}
-              icon={<div className="font-bold">Ξ</div>} 
+              icon={<div className="font-bold">Ξ</div>}
             />
-            <CryptoCard 
-              name="Solana" 
-              symbol="SOL" 
-              price="₹12,450" 
-              change="+8.45%" 
+            <CryptoCard
+              name="Solana"
+              symbol="SOL"
+              price="₹12,450"
+              change="+8.45%"
               isPositive={true}
-              icon={<div className="font-bold">S</div>} 
+              icon={<div className="font-bold">S</div>}
             />
-            <CryptoCard 
-              name="Ripple" 
-              symbol="XRP" 
-              price="₹54.20" 
-              change="+5.60%" 
+            <CryptoCard
+              name="Ripple"
+              symbol="XRP"
+              price="₹54.20"
+              change="+5.60%"
               isPositive={true}
-              icon={<div className="font-bold">✕</div>} 
+              icon={<div className="font-bold">✕</div>}
             />
           </div>
-          
+
           <Link href="/markets" className="mt-8 flex justify-center md:hidden items-center text-accent font-medium">
             View All Markets <ArrowRight size={16} className="ml-1" />
           </Link>
