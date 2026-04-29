@@ -7,8 +7,8 @@ import { Footer } from "../components/layout/Footer";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "CryptoX | India's Simplest Crypto Exchange",
-  description: "Start investing in 100+ cryptocurrencies securely with instant Zero-Knowledge verification.",
+  title: "VerifyX AI Admin SOC",
+  description: "Advanced Entity Resolution and Anomaly Detection",
 };
 
 export default function RootLayout({

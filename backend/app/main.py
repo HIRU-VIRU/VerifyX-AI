@@ -5,6 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from app.liveness.gemini_layer import router as gemini_liveness_router
 from app.liveness.router import router as liveness_router
 from app.issuer.router import router as issuer_router
+from app.anomaly.router import router as anomaly_router
 from app.verify_session.router import router as verify_session_router
 from dotenv import load_dotenv
 
@@ -24,6 +25,7 @@ app.add_middleware(
 app.include_router(gemini_liveness_router)
 app.include_router(liveness_router)
 app.include_router(issuer_router)
+app.include_router(anomaly_router)
 app.include_router(verify_session_router)
 
 ZK_ASSETS_DIR = os.path.join(os.path.dirname(__file__), "zk_assets")
