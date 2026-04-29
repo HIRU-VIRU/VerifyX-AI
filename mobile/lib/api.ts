@@ -181,6 +181,26 @@ class ApiClient {
     });
   }
 
+  async issueFromDigilocker(args: {
+    aadhaar_number: string;
+    otp: string;
+    user_did?: string;
+  }): Promise<{
+    status: string;
+    issuer_did: string;
+    credential: string;
+    decoded_payload: any;
+  }> {
+    return this.request('/digilocker/issue-vc', {
+      method: 'POST',
+      body: JSON.stringify({
+        aadhaar_number: args.aadhaar_number,
+        otp: args.otp,
+        user_did: args.user_did ?? 'did:key:zMockUserKey12345',
+      }),
+    });
+  }
+
   async submitVerifySession(args: {
     verifierUrl: string;
     sessionId: string;

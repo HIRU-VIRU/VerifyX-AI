@@ -46,6 +46,39 @@ class IssuanceRequest(BaseModel):
         return v
 
 
+class DigiLockerIssuanceRequest(BaseModel):
+    aadhaar_number: str
+    otp: str
+    user_did: str = "did:key:zMockUserKey12345"
+
+
+# Mock DigiLocker Database
+MOCK_DIGILOCKER_DB = {
+    "111122223333": {"name": "Gautham", "dob": "2006-01-01"},
+    "111122223332": {"name": "Hiruthik", "dob": "2008-01-01"},
+    "111122223331": {"name": "Kishore", "dob": "2012-01-01"}
+}
+
+
+@router.post("/digilocker/issue-vc")
+async def issue_from_digilocker(req: DigiLockerIssuanceRequest):
+    # Verify Mock OTP
+    if req.otp != "123456":
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+        
+    # Check Aadhaar in Mock DB
+    user_data = MOCK_DIGILOCKER_DB.get(req.aadhaar_number.replace(" ", ""))
+    if not user_data:
+        raise HTTPException(status_code=404, detail="Aadhaar number not found in DigiLocker")
+        
+    # Reuse issuance logic
+    issuance_req = IssuanceRequest(
+        user_did=req.user_did,
+        name=user_data["name"],
+        dob=user_data["dob"]
+    )
+    return await issue_verifiable_credential(issuance_req)
+
 @router.post("/issue-vc")
 async def issue_verifiable_credential(req: IssuanceRequest):
     if not req.dob and not req.birth_year:

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,63 +10,185 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { router } from 'expo-router';
 import { api } from '../../lib/api';
 import { saveVC } from '../../lib/vc';
 
+type Step = 'intro' | 'aadhaar' | 'otp' | 'consent' | 'issuing';
+
 export default function AddCredentialScreen() {
-  const [name, setName] = useState('');
-  const [day, setDay] = useState('');
-  const [month, setMonth] = useState('');
-  const [year, setYear] = useState('');
+  const [step, setStep] = useState<Step>('intro');
+  const [aadhaar, setAadhaar] = useState('1111 2222 3333');
+  const [otp, setOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const validateDob = (): { ok: boolean; isoDate?: string; reason?: string } => {
-    const d = parseInt(day, 10);
-    const m = parseInt(month, 10);
-    const y = parseInt(year, 10);
-    if (!d || !m || !y) return { ok: false, reason: 'Enter day, month, and year' };
-    if (d < 1 || d > 31) return { ok: false, reason: 'Day must be 1–31' };
-    if (m < 1 || m > 12) return { ok: false, reason: 'Month must be 1–12' };
-    const currentYear = new Date().getFullYear();
-    if (y < 1900 || y > currentYear) return { ok: false, reason: `Year must be 1900–${currentYear}` };
-    const dobDate = new Date(y, m - 1, d);
-    if (
-      dobDate.getFullYear() !== y ||
-      dobDate.getMonth() !== m - 1 ||
-      dobDate.getDate() !== d
-    ) {
-      return { ok: false, reason: 'Invalid date' };
-    }
-    const iso = `${y.toString().padStart(4, '0')}-${m.toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`;
-    return { ok: true, isoDate: iso };
-  };
-
-  const handleSubmit = async () => {
-    const v = validateDob();
-    if (!v.ok) {
-      Alert.alert('Invalid input', v.reason);
-      return;
-    }
-    if (!name.trim()) {
-      Alert.alert('Invalid input', 'Enter your name');
+  const handleAadhaarSubmit = () => {
+    if (aadhaar.replace(/\s/g, '').length !== 12) {
+      Alert.alert('Invalid Aadhaar', 'Must be exactly 12 digits');
       return;
     }
     setSubmitting(true);
+    // Simulate network delay
+    setTimeout(() => {
+      setSubmitting(false);
+      setStep('otp');
+    }, 1000);
+  };
+
+  const handleOtpSubmit = () => {
+    if (otp !== '123456') {
+      Alert.alert('Invalid OTP', 'Please enter the mock OTP: 123456');
+      return;
+    }
+    setSubmitting(true);
+    setTimeout(() => {
+      setSubmitting(false);
+      setStep('consent');
+    }, 1000);
+  };
+
+  const handleConsent = async () => {
+    setStep('issuing');
     try {
-      const result = await api.issueDOBCredential({ dob: v.isoDate!, name: name.trim() });
+      const result = await api.issueFromDigilocker({
+        aadhaar_number: aadhaar.replace(/\s/g, ''),
+        otp: otp
+      });
       await saveVC(result.credential);
-      Alert.alert('Credential issued', 'Your age credential has been added to your wallet.', [
-        { text: 'OK', onPress: () => router.replace('/(wallet)/vault') },
+      Alert.alert('Credential Issued', 'Your DigiLocker DOB has been verified and safely stored as a zero-knowledge credential.', [
+        { text: 'Awesome!', onPress: () => router.replace('/(wallet)/vault') },
       ]);
     } catch (error: any) {
-      console.error('issue dob credential failed', error);
-      Alert.alert('Issuance failed', String(error?.message ?? error));
-    } finally {
-      setSubmitting(false);
+      console.error('issue from digilocker failed', error);
+      Alert.alert('Issuance Failed', String(error?.message ?? error), [
+        { text: 'Try Again', onPress: () => setStep('intro') },
+      ]);
     }
   };
+
+  const renderIntro = () => (
+    <View style={styles.centerContainer}>
+      <View style={styles.digilockerLogoPlaceholder}>
+        <Text style={styles.digilockerLogoText}>DigiLocker</Text>
+      </View>
+      <Text style={styles.title}>Secure Import</Text>
+      <Text style={styles.subtitle}>
+        Import your highly-verified demographic data directly from the Government of India's DigiLocker API.
+      </Text>
+      
+      <View style={styles.infoCard}>
+        <Text style={styles.infoTitle}>What happens?</Text>
+        <View style={styles.infoStep}>
+          <Text style={styles.infoNum}>1</Text>
+          <Text style={styles.infoText}>Authenticate via standard Aadhaar + OTP</Text>
+        </View>
+        <View style={styles.infoStep}>
+          <Text style={styles.infoNum}>2</Text>
+          <Text style={styles.infoText}>We fetch ONLY your Date of Birth</Text>
+        </View>
+        <View style={styles.infoStep}>
+          <Text style={styles.infoNum}>3</Text>
+          <Text style={styles.infoText}>It gets cryptographically signed into a VC</Text>
+        </View>
+      </View>
+
+      <TouchableOpacity style={styles.primaryButton} onPress={() => setStep('aadhaar')}>
+        <Text style={styles.primaryButtonText}>Connect with DigiLocker</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={styles.cancelButton} onPress={() => router.back()}>
+        <Text style={styles.cancelText}>Cancel</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderAadhaar = () => (
+    <View style={styles.centerContainer}>
+      <Text style={styles.digiHeader}>Meri Pehchaan</Text>
+      <Text style={styles.digiSubheader}>Sign in to your account via Aadhaar</Text>
+      
+      <Text style={styles.label}>Aadhaar Number</Text>
+      <TextInput
+        style={styles.input}
+        value={aadhaar}
+        onChangeText={setAadhaar}
+        placeholder="0000 0000 0000"
+        placeholderTextColor="#888"
+        keyboardType="number-pad"
+        maxLength={14}
+      />
+      <Text style={styles.digiHint}>Test Users: 111122223333 (Gautham, 20), 111122223332 (Hiruthik, 18), 111122223331 (Kishore, 14)</Text>
+
+      <TouchableOpacity
+        style={[styles.primaryButton, submitting && styles.buttonDisabled]}
+        onPress={handleAadhaarSubmit}
+        disabled={submitting}
+      >
+        {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Next</Text>}
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderOtp = () => (
+    <View style={styles.centerContainer}>
+      <Text style={styles.digiHeader}>OTP Verification</Text>
+      <Text style={styles.digiSubheader}>An OTP has been sent to your mobile number registered with Aadhaar.</Text>
+      
+      <Text style={styles.label}>Enter OTP</Text>
+      <TextInput
+        style={styles.input}
+        value={otp}
+        onChangeText={setOtp}
+        placeholder="123456"
+        placeholderTextColor="#888"
+        keyboardType="number-pad"
+        maxLength={6}
+      />
+      <Text style={styles.digiHint}>Mock OTP is 123456</Text>
+
+      <TouchableOpacity
+        style={[styles.primaryButton, submitting && styles.buttonDisabled]}
+        onPress={handleOtpSubmit}
+        disabled={submitting}
+      >
+        {submitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryButtonText}>Verify</Text>}
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderConsent = () => (
+    <View style={styles.centerContainer}>
+      <View style={styles.consentHeader}>
+        <Text style={styles.consentTitle}>Consent Request</Text>
+      </View>
+      <Text style={styles.consentSubtext}>
+        <Text style={{fontWeight: 'bold'}}>VerifyX Issuer</Text> is requesting access to the following documents from your DigiLocker:
+      </Text>
+
+      <View style={styles.consentBox}>
+        <Text style={styles.consentBoxTitle}>Aadhaar Card (UIDAI)</Text>
+        <Text style={styles.consentBoxFields}>Required fields: Date of Birth</Text>
+      </View>
+
+      <TouchableOpacity style={[styles.allowButton]} onPress={handleConsent}>
+        <Text style={styles.allowButtonText}>Allow</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={styles.cancelButton} onPress={() => router.back()}>
+        <Text style={styles.cancelText}>Deny</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderIssuing = () => (
+    <View style={styles.centerContainer}>
+      <ActivityIndicator size="large" color="#0066ff" style={{marginBottom: 20}} />
+      <Text style={styles.title}>Minting Credential</Text>
+      <Text style={styles.subtitle}>
+        The backend is cryptographically signing your Date of Birth into a W3C Verifiable Credential using Ed25519 (did:key).
+      </Text>
+    </View>
+  );
 
   return (
     <KeyboardAvoidingView
@@ -74,91 +196,11 @@ export default function AddCredentialScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>W3C VERIFIABLE CREDENTIAL · EdDSA</Text>
-          </View>
-          <Text style={styles.title}>Add Credential</Text>
-          <Text style={styles.subtitle}>
-            Issue a reusable Age Credential signed by VerifyX Issuer. The DOB is stored encrypted
-            on this device only — verifiers receive zero-knowledge proofs, never the value.
-          </Text>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.label}>Full Name</Text>
-          <TextInput
-            style={styles.input}
-            value={name}
-            onChangeText={setName}
-            placeholder="Jane Doe"
-            placeholderTextColor="#555"
-            autoCapitalize="words"
-          />
-
-          <Text style={styles.label}>Date of Birth</Text>
-          <View style={styles.dobRow}>
-            <TextInput
-              style={[styles.input, styles.dobInput]}
-              value={day}
-              onChangeText={setDay}
-              placeholder="DD"
-              placeholderTextColor="#555"
-              keyboardType="number-pad"
-              maxLength={2}
-            />
-            <TextInput
-              style={[styles.input, styles.dobInput]}
-              value={month}
-              onChangeText={setMonth}
-              placeholder="MM"
-              placeholderTextColor="#555"
-              keyboardType="number-pad"
-              maxLength={2}
-            />
-            <TextInput
-              style={[styles.input, styles.dobInputYear]}
-              value={year}
-              onChangeText={setYear}
-              placeholder="YYYY"
-              placeholderTextColor="#555"
-              keyboardType="number-pad"
-              maxLength={4}
-            />
-          </View>
-        </View>
-
-        <View style={styles.infoCard}>
-          <Text style={styles.infoTitle}>What happens next</Text>
-          <View style={styles.infoStep}>
-            <Text style={styles.infoNum}>1</Text>
-            <Text style={styles.infoText}>Backend signs a JWT-VC with EdDSA (did:key)</Text>
-          </View>
-          <View style={styles.infoStep}>
-            <Text style={styles.infoNum}>2</Text>
-            <Text style={styles.infoText}>Credential lands in this phone's secure storage</Text>
-          </View>
-          <View style={styles.infoStep}>
-            <Text style={styles.infoNum}>3</Text>
-            <Text style={styles.infoText}>Reusable across CryptoX, banks, any verifier — zero re-KYC</Text>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          style={[styles.button, submitting && styles.buttonDisabled]}
-          onPress={handleSubmit}
-          disabled={submitting}
-        >
-          {submitting ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <Text style={styles.buttonText}>Issue Credential</Text>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.cancelButton} onPress={() => router.back()}>
-          <Text style={styles.cancelText}>Cancel</Text>
-        </TouchableOpacity>
+        {step === 'intro' && renderIntro()}
+        {step === 'aadhaar' && renderAadhaar()}
+        {step === 'otp' && renderOtp()}
+        {step === 'consent' && renderConsent()}
+        {step === 'issuing' && renderIssuing()}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -166,73 +208,106 @@ export default function AddCredentialScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000000' },
-  scroll: { padding: 20, paddingBottom: 40 },
-  header: { marginBottom: 24, marginTop: 8 },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: 'rgba(0,102,255,0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(0,102,255,0.4)',
-    marginBottom: 12,
+  scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  centerContainer: { flex: 1, justifyContent: 'center' },
+  
+  digilockerLogoPlaceholder: {
+    backgroundColor: '#00478F',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    alignSelf: 'center',
+    marginBottom: 32,
+    borderWidth: 2,
+    borderColor: '#003366',
   },
-  badgeText: { color: '#4d9fff', fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#ffffff', marginBottom: 8 },
-  subtitle: { fontSize: 14, color: '#aaaaaa', lineHeight: 20 },
+  digilockerLogoText: {
+    color: '#F48222', // DigiLocker Orange
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: 1.2,
+  },
+  
+  title: { fontSize: 28, fontWeight: 'bold', color: '#ffffff', marginBottom: 12, textAlign: 'center' },
+  subtitle: { fontSize: 16, color: '#aaaaaa', lineHeight: 22, textAlign: 'center', marginBottom: 32 },
+  
   infoCard: {
-    backgroundColor: '#0e0e0e',
+    backgroundColor: '#111',
     borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
+    padding: 20,
+    marginBottom: 32,
     borderWidth: 1,
-    borderColor: '#1a1a1a',
+    borderColor: '#333',
   },
-  infoTitle: { color: '#666', fontSize: 11, fontWeight: '800', letterSpacing: 1, marginBottom: 12 },
-  infoStep: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
+  infoTitle: { color: '#888', fontSize: 12, fontWeight: '800', letterSpacing: 1, marginBottom: 16, textTransform: 'uppercase' },
+  infoStep: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   infoNum: {
-    color: '#4d9fff',
-    backgroundColor: 'rgba(0,102,255,0.15)',
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    color: '#F48222',
+    backgroundColor: 'rgba(244,130,34,0.1)',
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 24,
     fontWeight: '800',
     fontSize: 12,
     marginRight: 12,
   },
-  infoText: { color: '#ddd', fontSize: 13, flex: 1 },
-  card: {
-    backgroundColor: '#1a1a1a',
-    borderRadius: 12,
-    padding: 20,
-    marginBottom: 24,
-  },
-  label: { fontSize: 13, color: '#aaaaaa', marginBottom: 6, marginTop: 12 },
-  input: {
-    backgroundColor: '#0e0e0e',
-    color: '#ffffff',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: '#2a2a2a',
-  },
-  dobRow: { flexDirection: 'row', gap: 10 },
-  dobInput: { flex: 1, textAlign: 'center' },
-  dobInputYear: { flex: 1.4, textAlign: 'center' },
-  button: {
-    backgroundColor: '#0066ff',
+  infoText: { color: '#eee', fontSize: 14, flex: 1 },
+
+  primaryButton: {
+    backgroundColor: '#00478F', // DigiLocker Blue
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 16,
   },
   buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: '#ffffff', fontSize: 16, fontWeight: 'bold' },
-  cancelButton: { paddingVertical: 12, alignItems: 'center' },
-  cancelText: { color: '#888', fontSize: 14 },
+  primaryButtonText: { color: '#ffffff', fontSize: 16, fontWeight: 'bold', letterSpacing: 0.5 },
+  
+  cancelButton: { paddingVertical: 14, alignItems: 'center' },
+  cancelText: { color: '#888', fontSize: 15, fontWeight: '500' },
+
+  // Aadhaar / OTP screens
+  digiHeader: { fontSize: 24, color: '#fff', fontWeight: 'bold', marginBottom: 8, textAlign: 'center' },
+  digiSubheader: { fontSize: 14, color: '#aaa', textAlign: 'center', marginBottom: 32, paddingHorizontal: 20 },
+  label: { fontSize: 14, color: '#ccc', marginBottom: 8, fontWeight: '600' },
+  input: {
+    backgroundColor: '#1a1a1a',
+    color: '#ffffff',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    fontSize: 20,
+    borderWidth: 1,
+    borderColor: '#333',
+    marginBottom: 8,
+    textAlign: 'center',
+    letterSpacing: 2,
+  },
+  digiHint: { fontSize: 12, color: '#666', textAlign: 'center', marginBottom: 32 },
+
+  // Consent Screen
+  consentHeader: { alignItems: 'center', marginBottom: 24 },
+  consentTitle: { fontSize: 24, color: '#fff', fontWeight: 'bold' },
+  consentSubtext: { fontSize: 15, color: '#ccc', lineHeight: 22, textAlign: 'center', marginBottom: 24 },
+  consentBox: {
+    backgroundColor: 'rgba(0, 102, 255, 0.1)',
+    borderColor: '#00478F',
+    borderWidth: 1,
+    padding: 20,
+    borderRadius: 12,
+    marginBottom: 40,
+  },
+  consentBoxTitle: { color: '#fff', fontSize: 16, fontWeight: 'bold', marginBottom: 8 },
+  consentBoxFields: { color: '#aaa', fontSize: 14 },
+  
+  allowButton: {
+    backgroundColor: '#00CC66',
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  allowButtonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
 });
