@@ -24,6 +24,7 @@ const getBaseUrl = () => {
 };
 
 const API_BASE_URL = getBaseUrl();
+console.log('[API] base URL:', API_BASE_URL);
 
 export interface GeminiLivenessResult {
   is_real_face: boolean;
@@ -92,6 +93,7 @@ class ApiClient {
       ...options,
       headers: {
         'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true',
         ...options.headers,
       },
     });
@@ -103,14 +105,22 @@ class ApiClient {
     return response.json() as Promise<T>;
   }
 
-  async analyzeLiveness(frames: Blob[]): Promise<LivenessResult> {
+  async analyzeLiveness(frames: string[]): Promise<LivenessResult> {
     const formData = new FormData();
-    frames.forEach((frame, index) => {
-      formData.append(`frame_${index}`, frame, `frame_${index}.jpg`);
+    frames.forEach((uri, index) => {
+      formData.append(`frame_${index}`, {
+        uri,
+        type: 'image/jpeg',
+        name: `frame_${index}.jpg`,
+      } as any);
     });
 
-    const response = await fetch(`${this.baseUrl}/liveness/analyze`, {
+    const url = `${this.baseUrl}/liveness/analyze`;
+    console.log('[API] POST', url, 'frames:', frames.length);
+
+    const response = await fetch(url, {
       method: 'POST',
+      headers: { 'ngrok-skip-browser-warning': 'true' },
       body: formData as any,
     });
 
@@ -121,12 +131,17 @@ class ApiClient {
     return response.json() as Promise<LivenessResult>;
   }
 
-  async analyzeWithGemini(frame: Blob): Promise<GeminiLivenessResult> {
+  async analyzeWithGemini(uri: string): Promise<GeminiLivenessResult> {
     const formData = new FormData();
-    formData.append('file', frame, 'frame.jpg');
+    formData.append('file', {
+      uri,
+      type: 'image/jpeg',
+      name: 'frame.jpg',
+    } as any);
 
     const response = await fetch(`${this.baseUrl}/liveness/gemini-analyze`, {
       method: 'POST',
+      headers: { 'ngrok-skip-browser-warning': 'true' },
       body: formData as any,
     });
 

@@ -9,7 +9,7 @@ export default function LivenessScreen() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [frames, setFrames] = useState<Blob[]>([]);
+  const [frames, setFrames] = useState<string[]>([]);
   const cameraRef = useRef<any>(null);
 
   useEffect(() => {
@@ -36,10 +36,10 @@ export default function LivenessScreen() {
 
   const startCapture = async () => {
     setIsCapturing(true);
-    const capturedFrames: Blob[] = [];
+    const capturedFrames: string[] = [];
     const frameCount = 6;
     const interval = 500;
-    
+
     for (let i = 0; i < frameCount; i++) {
       if (cameraRef.current) {
         try {
@@ -47,26 +47,23 @@ export default function LivenessScreen() {
             quality: 0.8,
             skipProcessing: true,
           });
-          
-          const response = await fetch(photo.uri);
-          const blob = await response.blob();
-          capturedFrames.push(blob);
+          capturedFrames.push(photo.uri);
         } catch (error) {
           console.error('Error capturing frame:', error);
         }
       }
-      
+
       if (i < frameCount - 1) {
         await new Promise(resolve => setTimeout(resolve, interval));
       }
     }
-    
+
     setFrames(capturedFrames);
     setIsCapturing(false);
     await analyzeFrames(capturedFrames);
   };
 
-  const analyzeFrames = async (capturedFrames: Blob[]) => {
+  const analyzeFrames = async (capturedFrames: string[]) => {
     setIsAnalyzing(true);
     
     try {
