@@ -37,9 +37,15 @@ export default function ShareScreen() {
         setGeneratingProof(true);
         try {
           const currentYear = getCurrentYear();
-          zkProof = await generateAgeProof({ dobYear, currentYear });
+          const age = currentYear - dobYear;
+          if (age >= 18) {
+            zkProof = await generateAgeProof({ dobYear, currentYear });
+          } else {
+            Alert.alert('Age Requirement Not Met', 'You must be 18 or older to share this credential with age verification.');
+          }
         } catch (error) {
           console.error('Error generating ZK proof:', error);
+          Alert.alert('Error', 'Failed to generate age proof');
         } finally {
           setGeneratingProof(false);
         }

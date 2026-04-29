@@ -15,11 +15,11 @@ export interface ZKInput {
 }
 
 export async function generateAgeProof(input: ZKInput): Promise<ZKProof> {
-  const wasmPath = require('../assets/age_gte_18.wasm');
-  const zkeyPath = require('../assets/age_gte_18.zkey');
+  const wasmPath = require('../assets/age_check.wasm.bin');
+  const zkeyPath = require('../assets/age_check_final.zkey.bin');
 
   const { proof, publicSignals } = await snarkjs.groth16.fullProve(
-    { dob_year: input.dobYear, current_year: input.currentYear },
+    { birth_year: input.dobYear, current_year: input.currentYear, age_threshold: 18 },
     wasmPath,
     zkeyPath
   );

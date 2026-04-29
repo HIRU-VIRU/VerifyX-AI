@@ -40,8 +40,24 @@ export default function ScanScreen() {
       } else {
         try {
           const parsed = JSON.parse(data);
+          
           if (parsed.url) {
             await WebBrowser.openBrowserAsync(parsed.url);
+          } else if (parsed.vc && parsed.zkProof) {
+            router.push({
+              pathname: '/(verify)/verify-result' as any,
+              params: { 
+                vc: JSON.stringify(parsed.vc),
+                zkProof: JSON.stringify(parsed.zkProof),
+              } as any,
+            });
+          } else if (parsed.vc) {
+            router.push({
+              pathname: '/(verify)/verify-result' as any,
+              params: { 
+                vc: JSON.stringify(parsed.vc),
+              } as any,
+            });
           } else {
             Alert.alert('Invalid QR Code', 'This QR code is not recognized');
           }
