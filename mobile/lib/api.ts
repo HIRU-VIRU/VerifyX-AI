@@ -1,4 +1,36 @@
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8000';
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
+const getBaseUrl = () => {
+  if (process.env.EXPO_PUBLIC_API_URL) {
+    return process.env.EXPO_PUBLIC_API_URL;
+  }
+
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    (Constants as any).manifest2?.extra?.expoClient?.hostUri ||
+    (Constants as any).manifest?.hostUri;
+
+  if (hostUri) {
+    const host = hostUri.split(':')[0];
+    return `http://${host}:8000`;
+  }
+
+  if (Platform.OS === 'android') {
+    return 'http://10.0.2.2:8000';
+  }
+
+  return 'http://localhost:8000';
+};
+
+const API_BASE_URL = getBaseUrl();
+
+export interface GeminiLivenessResult {
+  is_real_face: boolean;
+  confidence: number;
+  flags: string[];
+  explanation: string;
+}
 
 export interface LivenessResult {
   passed: boolean;
@@ -87,6 +119,22 @@ class ApiClient {
     }
 
     return response.json() as Promise<LivenessResult>;
+  }
+
+  async analyzeWithGemini(frame: Blob): Promise<GeminiLivenessResult> {
+    const formData = new FormData();
+    formData.append('file', frame, 'frame.jpg');
+
+    const response = await fetch(`${this.baseUrl}/liveness/gemini-analyze`, {
+      method: 'POST',
+      body: formData as any,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Gemini liveness failed: ${response.statusText}`);
+    }
+
+    return response.json() as Promise<GeminiLivenessResult>;
   }
 
   async issueVC(request: VCRequest): Promise<VCResponse> {

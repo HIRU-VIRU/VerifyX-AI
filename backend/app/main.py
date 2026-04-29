@@ -1,0 +1,25 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.liveness.gemini_layer import router as gemini_liveness_router
+from app.liveness.router import router as liveness_router
+from dotenv import load_dotenv
+
+load_dotenv()
+
+app = FastAPI(title="VerifyX-AI Backend")
+
+# Allow CORS for mobile app and web frontend
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(gemini_liveness_router)
+app.include_router(liveness_router)
+
+@app.get("/")
+def read_root():
+    return {"message": "VerifyX-AI backend running"}
