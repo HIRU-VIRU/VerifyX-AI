@@ -49,7 +49,7 @@ export default function Home() {
                   Verify Your Age
                 </Button>
               </Link>
-              <Link href="/dashboard">
+              <Link href="/admin/rings">
                 <Button variant="secondary" className="w-full sm:w-64 text-lg px-8 py-4 bg-red-50 text-primary border border-red-100 hover:bg-red-100">
                   <ShieldCheck className="mr-2" size={20} />
                   Admin SOC
