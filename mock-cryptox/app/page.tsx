@@ -33,22 +33,22 @@ export default function Home() {
             <div className="flex flex-wrap justify-center gap-4 w-full sm:w-auto">
               <Link href="/onboard">
                 <Button variant="primary" className="w-full sm:w-auto text-lg px-8 py-4">
-                  Create Account (ZK Verification)
+                  Our Solution
                   <ArrowRight className="ml-2" size={20} />
                 </Button>
               </Link>
-              <Link href="/login">
+              <Link href="/onboard/signup">
                 <Button variant="secondary" className="w-full sm:w-auto text-lg px-8 py-4 bg-white border border-gray-200">
-                  Login
+                  Existing Solution
                 </Button>
               </Link>
             </div>
-            
+
             <div className="flex flex-wrap justify-center gap-4 w-full mt-4">
               <Link href="/verify-age">
                 <Button variant="secondary" className="text-md px-6 py-2 bg-gray-50 border border-gray-200">
                   <ShieldCheck className="mr-2" size={16} />
-                  Demo: Verify Your Age 
+                  Demo: Verify Your Age
                 </Button>
               </Link>
               <Link href="/admin/rings">

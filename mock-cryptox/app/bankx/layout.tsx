@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export default function BankXLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen relative overflow-x-hidden flex flex-col font-sans" style={{ backgroundColor: "var(--bankx-bg-page)", color: "var(--bankx-text-primary)" }}>
+    <div className="min-h-screen relative overflow-x-clip flex flex-col font-sans" style={{ backgroundColor: "var(--bankx-bg-page)", color: "var(--bankx-text-primary)" }}>
       {/* Decorative ambient background elements - Binance Style */}
       <div className="absolute top-[-10%] right-[-5%] w-[60%] h-[60%] rounded-full blur-[180px] opacity-[0.2] pointer-events-none" style={{ background: "radial-gradient(circle, var(--bankx-primary) 0%, transparent 70%)" }}></div>
       <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full blur-[150px] opacity-[0.05] pointer-events-none" style={{ background: "var(--bankx-tertiary)" }}></div>
