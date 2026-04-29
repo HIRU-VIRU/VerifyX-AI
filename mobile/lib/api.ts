@@ -227,6 +227,46 @@ class ApiClient {
     return res.json() as Promise<{ ok: boolean; passed?: boolean; reason?: string }>;
   }
 
+  async setVerifyStage(args: {
+    verifierUrl: string;
+    sessionId: string;
+    stage: string;
+    meta?: Record<string, any>;
+  }): Promise<{ ok: boolean; stage: string }> {
+    const url = `${args.verifierUrl.replace(/\/$/, '')}/verify-session/stage`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true',
+      },
+      body: JSON.stringify({
+        sessionId: args.sessionId,
+        stage: args.stage,
+        meta: args.meta,
+      }),
+    });
+    if (!res.ok) throw new Error(`stage failed: ${res.status}`);
+    return res.json() as Promise<{ ok: boolean; stage: string }>;
+  }
+
+  async markFacePassed(args: {
+    verifierUrl: string;
+    sessionId: string;
+  }): Promise<{ ok: boolean }> {
+    const url = `${args.verifierUrl.replace(/\/$/, '')}/verify-session/face-passed`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'ngrok-skip-browser-warning': 'true',
+      },
+      body: JSON.stringify({ sessionId: args.sessionId }),
+    });
+    if (!res.ok) throw new Error(`face-passed failed: ${res.status}`);
+    return res.json() as Promise<{ ok: boolean }>;
+  }
+
   async rejectVerifySession(args: {
     verifierUrl: string;
     sessionId: string;

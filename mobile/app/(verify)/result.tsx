@@ -7,17 +7,22 @@ import { saveVC } from '../../lib/vc';
 export default function ResultScreen() {
   const params = useLocalSearchParams();
   const [isIssuing, setIsIssuing] = useState(false);
-  
+
   const passed = params.passed === 'true';
   const livenessScore = parseFloat((Array.isArray(params.livenessScore) ? params.livenessScore[0] : params.livenessScore) || '0');
   const authenticityScore = parseFloat((Array.isArray(params.authenticityScore) ? params.authenticityScore[0] : params.authenticityScore) || '0');
-  const breakdown = params.breakdown ? JSON.parse(params.breakdown as string) : null;
   const explanation = params.explanation ? (Array.isArray(params.explanation) ? params.explanation[0] : params.explanation) : null;
-  const flags = params.flags ? JSON.parse(params.flags as string) : [];
+
+  const sessionId = (Array.isArray(params.session) ? params.session[0] : params.session) || '';
+  const verifierUrl = (Array.isArray(params.verifier) ? params.verifier[0] : params.verifier) || '';
+  const inFaceThenAgeFlow = !!sessionId && !!verifierUrl;
+
+  const verifierHost = (() => {
+    try { return new URL(verifierUrl).host; } catch { return 'verifier'; }
+  })();
 
   const handleIssueCredential = async () => {
     setIsIssuing(true);
-    
     try {
       const vcResponse = await api.issueVC({
         sessionId: `session-${Date.now()}`,
@@ -27,9 +32,9 @@ export default function ResultScreen() {
           email: 'user@example.com',
         },
       });
-      
+
       await saveVC(vcResponse.vc);
-      
+
       Alert.alert('Success', 'Credential issued successfully!');
       router.push('/(wallet)/vault');
     } catch (error) {
@@ -38,6 +43,18 @@ export default function ResultScreen() {
     } finally {
       setIsIssuing(false);
     }
+  };
+
+  const handleVerifyAgeNext = async () => {
+    try {
+      await api.setVerifyStage({ verifierUrl, sessionId, stage: 'pending_age' });
+    } catch (e) {
+      console.warn('stage push failed', e);
+    }
+    router.replace({
+      pathname: '/(verify)/age-verify' as any,
+      params: { session: sessionId, verifier: verifierUrl },
+    });
   };
 
   return (
@@ -51,8 +68,10 @@ export default function ResultScreen() {
           {passed ? 'Liveness Verified' : 'Liveness Check Failed'}
         </Text>
         <Text style={styles.subtitle}>
-          {passed 
-            ? 'Your identity has been verified successfully' 
+          {passed
+            ? inFaceThenAgeFlow
+              ? `Step 1 of 2 complete. ${verifierHost} only learned “face verified.”`
+              : 'Your identity has been verified successfully'
             : 'We could not verify your identity. Please try again.'}
         </Text>
 
@@ -63,11 +82,11 @@ export default function ResultScreen() {
               {(livenessScore * 100).toFixed(1)}%
             </Text>
             <View style={styles.progressBar}>
-              <View 
+              <View
                 style={[
-                  styles.progressFill, 
-                  { width: `${livenessScore * 100}%`, backgroundColor: livenessScore > 0.85 ? '#00cc66' : '#ff4444' }
-                ]} 
+                  styles.progressFill,
+                  { width: `${livenessScore * 100}%`, backgroundColor: livenessScore > 0.85 ? '#00cc66' : '#ff4444' },
+                ]}
               />
             </View>
           </View>
@@ -78,17 +97,38 @@ export default function ResultScreen() {
               {(authenticityScore * 100).toFixed(1)}%
             </Text>
             <View style={styles.progressBar}>
-              <View 
+              <View
                 style={[
-                  styles.progressFill, 
-                  { width: `${authenticityScore * 100}%`, backgroundColor: authenticityScore > 0.7 ? '#00cc66' : '#ff4444' }
-                ]} 
+                  styles.progressFill,
+                  { width: `${authenticityScore * 100}%`, backgroundColor: authenticityScore > 0.7 ? '#00cc66' : '#ff4444' },
+                ]}
               />
             </View>
           </View>
+
+          {!!explanation && (
+            <View style={styles.explanationCard}>
+              <Text style={styles.explanationLabel}>Model rationale</Text>
+              <Text style={styles.explanationText}>{explanation}</Text>
+            </View>
+          )}
         </View>
 
-        {passed && (
+        {passed && inFaceThenAgeFlow && (
+          <>
+            <View style={styles.privacyNote}>
+              <Text style={styles.privacyNoteTitle}>What {verifierHost} sees so far</Text>
+              <Text style={styles.privacyNoteText}>
+                A single bit: “face verified.” Scores, frames, and the AI rationale stay on this phone.
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.button} onPress={handleVerifyAgeNext}>
+              <Text style={styles.buttonText}>Verify your age next →</Text>
+            </TouchableOpacity>
+          </>
+        )}
+
+        {passed && !inFaceThenAgeFlow && (
           <TouchableOpacity
             style={[styles.button, isIssuing && styles.buttonDisabled]}
             onPress={handleIssueCredential}
@@ -104,7 +144,10 @@ export default function ResultScreen() {
 
         <TouchableOpacity
           style={styles.secondaryButton}
-          onPress={() => router.replace('/(verify)/liveness')}
+          onPress={() => router.replace({
+            pathname: '/(verify)/liveness',
+            params: inFaceThenAgeFlow ? { session: sessionId, verifier: verifierUrl, flow: 'face_then_age' } : {},
+          } as any)}
         >
           <Text style={styles.secondaryButtonText}>Try Again</Text>
         </TouchableOpacity>
@@ -134,6 +177,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     marginBottom: 20,
+    marginTop: 40,
   },
   badgeText: {
     color: '#ffffff',
@@ -183,45 +227,45 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 4,
   },
-  breakdownContainer: {
-    width: '100%',
-    backgroundColor: '#1a1a1a',
+  explanationCard: {
+    backgroundColor: '#0e0e0e',
     borderRadius: 12,
-    padding: 16,
-    marginBottom: 24,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#1a1a1a',
   },
-  breakdownTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#ffffff',
-    marginBottom: 12,
-  },
-  explanationText: {
-    fontSize: 14,
-    color: '#aaaaaa',
-    lineHeight: 20,
-  },
-  flagItem: {
-    marginBottom: 6,
-  },
-  flagText: {
-    fontSize: 14,
-    color: '#ffcc00',
-    fontWeight: '600',
-  },
-  breakdownItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  explanationLabel: {
+    color: '#666',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1,
     marginBottom: 8,
   },
-  breakdownLabel: {
-    fontSize: 14,
-    color: '#aaaaaa',
+  explanationText: {
+    color: '#cfcfcf',
+    fontSize: 13,
+    lineHeight: 19,
   },
-  breakdownValue: {
-    fontSize: 14,
-    color: '#ffffff',
-    fontWeight: '600',
+  privacyNote: {
+    width: '100%',
+    backgroundColor: 'rgba(0,204,102,0.08)',
+    borderColor: 'rgba(0,204,102,0.4)',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16,
+  },
+  privacyNoteTitle: {
+    color: '#00cc66',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1,
+    marginBottom: 6,
+  },
+  privacyNoteText: {
+    color: '#dcdcdc',
+    fontSize: 13,
+    lineHeight: 18,
   },
   button: {
     backgroundColor: '#0066ff',

@@ -1,14 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { api } from '../../lib/api';
 
 export default function LivenessScreen() {
+  const params = useLocalSearchParams<{ session?: string; verifier?: string; flow?: string }>();
+  const sessionId = (params.session as string) ?? '';
+  const verifierUrl = (params.verifier as string) ?? '';
+
   const [permission, requestPermission] = useCameraPermissions();
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
-  const [frames, setFrames] = useState<string[]>([]);
   const cameraRef = useRef<any>(null);
 
   useEffect(() => {
@@ -17,10 +20,19 @@ export default function LivenessScreen() {
     }
   }, [permission]);
 
+  const pushStage = async (stage: string) => {
+    if (!sessionId || !verifierUrl) return;
+    try {
+      await api.setVerifyStage({ verifierUrl, sessionId, stage });
+    } catch (e) {
+      console.warn('stage push failed', stage, e);
+    }
+  };
+
   const startCountdown = () => {
     setCountdown(3);
     let count = 3;
-    
+
     const interval = setInterval(() => {
       count -= 1;
       if (count > 0) {
@@ -35,6 +47,7 @@ export default function LivenessScreen() {
 
   const startCapture = async () => {
     setIsCapturing(true);
+    pushStage('face_capturing');
     const capturedFrames: string[] = [];
     const frameCount = 3;
     const interval = 500;
@@ -57,13 +70,14 @@ export default function LivenessScreen() {
       }
     }
 
-    setFrames(capturedFrames);
     setIsCapturing(false);
-    
+
     router.replace({
       pathname: '/(verify)/analyzing',
       params: {
         frames: JSON.stringify(capturedFrames),
+        ...(sessionId ? { session: sessionId } : {}),
+        ...(verifierUrl ? { verifier: verifierUrl } : {}),
       },
     });
   };
@@ -91,19 +105,24 @@ export default function LivenessScreen() {
     <View style={styles.container}>
       <CameraView ref={cameraRef} style={styles.camera} facing="front">
         <View style={styles.overlay}>
+          {sessionId ? (
+            <View style={styles.headerBadge}>
+              <Text style={styles.headerBadgeText}>STEP 1 OF 2 · LIVENESS</Text>
+            </View>
+          ) : null}
           {countdown !== null && (
             <View style={styles.countdownContainer}>
               <Text style={styles.countdown}>{countdown}</Text>
             </View>
           )}
-          
+
           {isCapturing && (
             <View style={styles.capturingContainer}>
               <ActivityIndicator size="large" color="#0066ff" />
               <Text style={styles.capturingText}>Capturing frames...</Text>
             </View>
           )}
-          
+
           {!isCapturing && countdown === null && (
             <View style={styles.controls}>
               <TouchableOpacity
@@ -133,6 +152,20 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.3)',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  headerBadge: {
+    position: 'absolute',
+    top: 60,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    backgroundColor: 'rgba(0,102,255,0.85)',
+  },
+  headerBadgeText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
   },
   message: {
     color: '#ffffff',
@@ -171,17 +204,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   capturingText: {
-    color: '#ffffff',
-    fontSize: 16,
-    marginTop: 10,
-  },
-  analyzingContainer: {
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    padding: 20,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  analyzingText: {
     color: '#ffffff',
     fontSize: 16,
     marginTop: 10,

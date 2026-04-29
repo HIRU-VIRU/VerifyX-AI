@@ -166,7 +166,7 @@ export default function AgeVerifyScreen() {
     return () => clearInterval(id);
   }, [stage]);
 
-  const reportRejection = async (code: 'underage' | 'no_credential' | 'error', reason: string) => {
+  const reportRejection = async (code: 'underage' | 'no_credential' | 'user_cancelled' | 'error', reason: string) => {
     if (rejectedRef.current || !sessionId || !verifierUrl) return;
     rejectedRef.current = true;
     try {
@@ -220,6 +220,9 @@ export default function AgeVerifyScreen() {
 
   const onProof = async (proof: ZKProof) => {
     setStage('submit');
+    try {
+      await api.setVerifyStage({ verifierUrl, sessionId, stage: 'age_proving' });
+    } catch {}
     const preview = JSON.stringify(proof.proof).slice(0, 56) + '…';
     setProofPreview(preview);
     try {
@@ -404,16 +407,19 @@ export default function AgeVerifyScreen() {
         {/* Terminal actions */}
         {isTerminal && (
           <View style={styles.actions}>
+            {stage === 'success' && <SuccessBurst />}
             <TouchableOpacity
-              style={styles.button}
+              style={[styles.button, stage === 'success' && styles.buttonSuccess]}
               onPress={() => {
-                if ((stage === 'no_credential' || stage === 'importing_credential') && !rejectedRef.current) {
+                if (stage === 'no_credential' && !rejectedRef.current) {
                   reportRejection('user_cancelled', 'User navigated back to home before proving');
                 }
                 router.replace('/');
               }}
             >
-              <Text style={styles.buttonText}>{stage === 'success' ? 'Done' : 'Back to Home'}</Text>
+              <Text style={styles.buttonText}>
+                {stage === 'success' ? 'Verification Complete ✓' : 'Back to Home'}
+              </Text>
             </TouchableOpacity>
             {stage === 'no_credential' && (
               <TouchableOpacity
@@ -448,6 +454,45 @@ export default function AgeVerifyScreen() {
         />
       )}
     </View>
+  );
+}
+
+function SuccessBurst() {
+  const scale = useRef(new Animated.Value(0)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.parallel([
+      Animated.spring(scale, { toValue: 1, friction: 4, tension: 80, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 400, useNativeDriver: true }),
+    ]).start();
+  }, [scale, opacity]);
+  return (
+    <Animated.View
+      style={{
+        alignItems: 'center',
+        marginBottom: 18,
+        opacity,
+        transform: [{ scale }],
+      }}
+    >
+      <View
+        style={{
+          width: 80,
+          height: 80,
+          borderRadius: 40,
+          backgroundColor: '#003e1f',
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderWidth: 3,
+          borderColor: '#00cc66',
+        }}
+      >
+        <Text style={{ color: '#00cc66', fontSize: 40, fontWeight: '900' }}>✓</Text>
+      </View>
+      <Text style={{ color: '#00cc66', fontSize: 14, fontWeight: '800', letterSpacing: 1.5, marginTop: 10 }}>
+        VERIFICATION COMPLETE
+      </Text>
+    </Animated.View>
   );
 }
 
@@ -568,5 +613,6 @@ const styles = StyleSheet.create({
     borderColor: '#2a2a2a',
   },
   buttonPrimary: { backgroundColor: '#0066ff', borderColor: '#0066ff' },
+  buttonSuccess: { backgroundColor: '#00cc66', borderColor: '#00cc66' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });
