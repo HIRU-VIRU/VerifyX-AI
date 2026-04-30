@@ -49,6 +49,41 @@ export interface LivenessResult {
   explanation?: string;
 }
 
+export type PoseDirection = 'LEFT' | 'RIGHT' | 'UP' | 'DOWN' | 'CENTER';
+
+export interface ChallengeStepResult {
+  expected: PoseDirection;
+  observed: PoseDirection;
+  yaw_deg: number | null;
+  pitch_deg: number | null;
+  confidence: number;
+  face_present: boolean;
+  passed: boolean;
+}
+
+export interface ChallengeLivenessResult {
+  passed: boolean;
+  scores: {
+    authenticity: number;
+    liveness: number;
+  };
+  breakdown: {
+    authenticity_score: number;
+    liveness_score: number;
+    is_real_face: boolean;
+    identity_consistent: boolean;
+    face_present_all_frames: boolean;
+    challenge_pass: boolean;
+  };
+  challenge: {
+    expected_sequence: PoseDirection[];
+    steps: ChallengeStepResult[];
+    passed: boolean;
+  };
+  gemini_flags: string[];
+  gemini_explanation: string;
+}
+
 export interface VCRequest {
   sessionId: string;
   userDetails: {
@@ -133,6 +168,42 @@ class ApiClient {
     }
 
     return response.json() as Promise<LivenessResult>;
+  }
+
+  async analyzeChallengeLiveness(
+    centerUri: string,
+    poseFrames: { direction: Exclude<PoseDirection, 'CENTER'>; uri: string }[],
+  ): Promise<ChallengeLivenessResult> {
+    const formData = new FormData();
+    formData.append('sequence', poseFrames.map((p) => p.direction).join(','));
+    formData.append('center', {
+      uri: centerUri,
+      type: 'image/jpeg',
+      name: 'center.jpg',
+    } as any);
+    poseFrames.forEach((p, i) => {
+      formData.append(`pose_${i}`, {
+        uri: p.uri,
+        type: 'image/jpeg',
+        name: `pose_${i}.jpg`,
+      } as any);
+    });
+
+    const url = `${this.baseUrl}/liveness/challenge`;
+    console.log('[API] POST', url, 'sequence:', poseFrames.map((p) => p.direction));
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'ngrok-skip-browser-warning': 'true' },
+      body: formData as any,
+    });
+
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      throw new Error(`Challenge liveness failed: ${response.status} ${text}`);
+    }
+
+    return response.json() as Promise<ChallengeLivenessResult>;
   }
 
   async analyzeWithGemini(uri: string): Promise<GeminiLivenessResult> {

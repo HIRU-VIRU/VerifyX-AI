@@ -33,6 +33,123 @@ async def gemini_analyze_frames(frames: list[bytes], mime: str = "image/jpeg") -
     return json.loads(result)
 
 
+async def gemini_challenge_batch(
+    center_frame: bytes,
+    pose_frames: list[bytes],
+    expected_sequence: list[str],
+    mime: str = "image/jpeg",
+) -> dict:
+    from app.liveness.gemini_layer import CHALLENGE_PROMPT_TEMPLATE
+    from google.genai import types as genai_types
+    from app.utils.gemini import generate_with_fallback
+    import json
+
+    all_frames = [center_frame] + list(pose_frames)
+    image_parts = [
+        genai_types.Part.from_bytes(data=f, mime_type=mime) for f in all_frames
+    ]
+
+    frame_list_lines = ["- Frame 0: CENTER (baseline, subject facing camera)"]
+    for i, expected in enumerate(expected_sequence, start=1):
+        frame_list_lines.append(f"- Frame {i}: subject was instructed to turn {expected}")
+    frame_list = "\n".join(frame_list_lines)
+
+    prompt = CHALLENGE_PROMPT_TEMPLATE.format(
+        n=len(all_frames),
+        frame_list=frame_list,
+    )
+    text_part = genai_types.Part.from_text(text=prompt)
+
+    response = await generate_with_fallback(
+        contents=[genai_types.Content(role="user", parts=[*image_parts, text_part])],
+        config=genai_types.GenerateContentConfig(
+            temperature=0.1,
+            response_mime_type="application/json",
+        ),
+    )
+    result = response.text.strip()
+    if result.startswith("```"):
+        result = result.split("```")[1]
+        if result.startswith("json"):
+            result = result[4:]
+    return json.loads(result)
+
+
+async def challenge_liveness_check(
+    center_frame: bytes,
+    pose_frames: list[bytes],
+    expected_sequence: list[str],
+    mime: str = "image/jpeg",
+) -> dict:
+    """
+    Liveness with explicit head-pose challenges.
+
+    Single batched Gemini call: sends center + all pose frames with the
+    expected sequence as context. Returns two scores (authenticity, liveness)
+    and per-pose verdicts.
+    """
+    if len(pose_frames) != len(expected_sequence):
+        raise ValueError("pose_frames length must match expected_sequence length")
+
+    gemini = await gemini_challenge_batch(
+        center_frame, pose_frames, expected_sequence, mime
+    )
+
+    authenticity_score = gemini.get("authenticity_score", 0) / 100.0
+    liveness_score = gemini.get("liveness_score", 0) / 100.0
+    is_real_face = bool(gemini.get("is_real_face", False))
+
+    raw_steps = gemini.get("steps", []) or []
+    steps = []
+    pose_pass = len(raw_steps) == len(expected_sequence)
+    for expected, observed in zip(expected_sequence, raw_steps):
+        observed_dir = observed.get("observed", "CENTER")
+        face_present = bool(observed.get("face_present", False))
+        conf = observed.get("confidence", 0)
+        step_passed = bool(observed.get("passed", False)) and observed_dir == expected
+        if not step_passed:
+            pose_pass = False
+        steps.append({
+            "expected": expected,
+            "observed": observed_dir,
+            "yaw_deg": observed.get("yaw_deg"),
+            "pitch_deg": observed.get("pitch_deg"),
+            "confidence": (conf / 100.0) if isinstance(conf, (int, float)) else 0.0,
+            "face_present": face_present,
+            "passed": step_passed,
+        })
+
+    passed = (
+        is_real_face
+        and authenticity_score >= 0.70
+        and liveness_score >= 0.70
+        and pose_pass
+    )
+
+    return {
+        "passed": passed,
+        "scores": {
+            "authenticity": authenticity_score,
+            "liveness": liveness_score,
+        },
+        "breakdown": {
+            "authenticity_score": authenticity_score,
+            "liveness_score": liveness_score,
+            "is_real_face": is_real_face,
+            "identity_consistent": bool(gemini.get("identity_consistent", False)),
+            "face_present_all_frames": bool(gemini.get("face_present_all_frames", False)),
+            "challenge_pass": pose_pass,
+        },
+        "challenge": {
+            "expected_sequence": expected_sequence,
+            "steps": steps,
+            "passed": pose_pass,
+        },
+        "gemini_flags": gemini.get("flags", []) or [],
+        "gemini_explanation": gemini.get("explanation", "") or "",
+    }
+
+
 async def fused_liveness_check(frames: list[bytes], mime: str = "image/jpeg") -> dict:
     # Send all frames to Gemini 2.5 Flash
     gemini_result = await gemini_analyze_frames(frames, mime)

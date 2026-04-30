@@ -102,7 +102,7 @@ export default function OnboardPage() {
     setSessionId("");
     setResult(null);
     try {
-      const res = await fetch(`${BACKEND_URL}/verify-session/create`, {
+      const res = await fetch(`/api/verify-session/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...NGROK_HEADERS },
         body: JSON.stringify({
@@ -134,7 +134,7 @@ export default function OnboardPage() {
     const poll = async () => {
       if (handledRef.current) return;
       try {
-        const res = await fetch(`${BACKEND_URL}/verify-session/${sessionId}/status`, {
+        const res = await fetch(`/api/verify-session/${sessionId}/status`, {
           headers: NGROK_HEADERS,
         });
         if (!res.ok) return;
