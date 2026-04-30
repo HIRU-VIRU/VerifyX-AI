@@ -11,6 +11,7 @@ export default function ResultScreen() {
   const passed = params.passed === 'true';
   const livenessScore = parseFloat((Array.isArray(params.livenessScore) ? params.livenessScore[0] : params.livenessScore) || '0');
   const authenticityScore = parseFloat((Array.isArray(params.authenticityScore) ? params.authenticityScore[0] : params.authenticityScore) || '0');
+  const isGalleryUsed = params.isGalleryUsed === 'true';
   const explanation = params.explanation ? (Array.isArray(params.explanation) ? params.explanation[0] : params.explanation) : null;
 
   const sessionId = (Array.isArray(params.session) ? params.session[0] : params.session) || '';
@@ -76,23 +77,25 @@ export default function ResultScreen() {
         </Text>
 
         <View style={styles.scoresContainer}>
-          <View style={styles.scoreCard}>
-            <Text style={styles.scoreLabel}>Liveness Score</Text>
-            <Text style={[styles.scoreValue, { color: livenessScore > 0.85 ? '#00cc66' : '#ff4444' }]}>
-              {(livenessScore * 100).toFixed(1)}%
-            </Text>
-            <View style={styles.progressBar}>
-              <View
-                style={[
-                  styles.progressFill,
-                  { width: `${livenessScore * 100}%`, backgroundColor: livenessScore > 0.85 ? '#00cc66' : '#ff4444' },
-                ]}
-              />
+          {!isGalleryUsed && (
+            <View style={styles.scoreCard}>
+              <Text style={styles.scoreLabel}>Liveness Score</Text>
+              <Text style={[styles.scoreValue, { color: livenessScore > 0.85 ? '#00cc66' : '#ff4444' }]}>
+                {(livenessScore * 100).toFixed(1)}%
+              </Text>
+              <View style={styles.progressBar}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    { width: `${livenessScore * 100}%`, backgroundColor: livenessScore > 0.85 ? '#00cc66' : '#ff4444' },
+                  ]}
+                />
+              </View>
             </View>
-          </View>
+          )}
 
           <View style={styles.scoreCard}>
-            <Text style={styles.scoreLabel}>Authenticity Score</Text>
+            <Text style={styles.scoreLabel}>Deepfake Detection Score</Text>
             <Text style={[styles.scoreValue, { color: authenticityScore > 0.7 ? '#00cc66' : '#ff4444' }]}>
               {(authenticityScore * 100).toFixed(1)}%
             </Text>

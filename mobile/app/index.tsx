@@ -21,7 +21,7 @@ export default function Index() {
             style={styles.button}
             onPress={() => router.push('/(verify)/liveness')}
           >
-            <Text style={styles.buttonText}>Start Verification</Text>
+            <Text style={styles.buttonText}>Get Started</Text>
           </TouchableOpacity>
         </View>
 
