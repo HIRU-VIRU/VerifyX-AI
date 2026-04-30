@@ -9,7 +9,9 @@ import {
   Image,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../lib/api';
 
 type Step = 'center' | 'left' | 'right';
@@ -30,15 +32,17 @@ const STEP_ARROW: Record<Step, string> = {
 type Phase = 'idle' | 'prep' | 'prompt' | 'countdown' | 'review' | 'submitting';
 
 export default function LivenessScreen() {
-  const params = useLocalSearchParams<{ session?: string; verifier?: string; flow?: string }>();
+  const params = useLocalSearchParams<{ session?: string; verifier?: string; flow?: string; startWithGallery?: string }>();
   const sessionId = (params.session as string) ?? '';
   const verifierUrl = (params.verifier as string) ?? '';
+  const startWithGallery = params.startWithGallery === 'true';
 
   const [permission, requestPermission] = useCameraPermissions();
   const [phase, setPhase] = useState<Phase>('idle');
   const [stepIndex, setStepIndex] = useState(0);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [captures, setCaptures] = useState<Partial<Record<Step, string>>>({});
+  const [isGalleryUsed, setIsGalleryUsed] = useState(false);
   const cameraRef = useRef<any>(null);
 
   useEffect(() => {
@@ -46,6 +50,12 @@ export default function LivenessScreen() {
       requestPermission();
     }
   }, [permission]);
+
+  useEffect(() => {
+    if (startWithGallery && phase === 'idle') {
+      pickInitialGalleryImages();
+    }
+  }, [startWithGallery, phase]);
 
   const currentStep = STEPS[stepIndex];
 
@@ -62,6 +72,7 @@ export default function LivenessScreen() {
 
   const beginFlow = async () => {
     setCaptures({});
+    setIsGalleryUsed(false);
     setStepIndex(0);
     setPhase('prep');
     for (let n = 3; n >= 1; n--) {
@@ -70,6 +81,19 @@ export default function LivenessScreen() {
     }
     setCountdown(null);
     setPhase('prompt');
+  };
+
+  const pickInitialGalleryImages = async () => {
+    setPhase('prep');
+    setCaptures({});
+    setIsGalleryUsed(true);
+    setStepIndex(0);
+
+    // Provide a small delay before triggering the first picker to avoid rapid UI shifting
+    setTimeout(() => {
+      setPhase('prompt');
+      pickImage();
+    }, 500);
   };
 
   const captureCurrent = async () => {
@@ -100,6 +124,29 @@ export default function LivenessScreen() {
     }
   };
 
+  const pickImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false, // Disabling this as it can cause issues or cancellations on some Android devices
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setCaptures((prev) => ({ ...prev, [currentStep]: result.assets[0].uri }));
+        setIsGalleryUsed(true);
+        setPhase('review');
+      } else if (result.canceled) {
+        // If they cancel, keep them in prompt phase so they can try again or use camera
+        setPhase('prompt');
+      }
+    } catch (error) {
+      console.error('picker error', error);
+      Alert.alert('Error', 'Failed to pick image. Please try a different photo.');
+      setPhase('prompt');
+    }
+  };
+
   const retake = () => {
     setCaptures((prev) => {
       const next = { ...prev };
@@ -113,6 +160,13 @@ export default function LivenessScreen() {
     if (stepIndex < STEPS.length - 1) {
       setStepIndex(stepIndex + 1);
       setPhase('prompt');
+      
+      // Auto-trigger the gallery picker if they started a gallery flow
+      if (isGalleryUsed) {
+        setTimeout(() => {
+          pickImage();
+        }, 300);
+      }
       return;
     }
 
@@ -133,6 +187,7 @@ export default function LivenessScreen() {
         centerUri,
         leftUri,
         rightUri,
+        isGalleryUsed: isGalleryUsed.toString(),
         ...(sessionId ? { session: sessionId } : {}),
         ...(verifierUrl ? { verifier: verifierUrl } : {}),
       },
@@ -239,19 +294,33 @@ export default function LivenessScreen() {
           {phase === 'idle' && (
             <View style={styles.controls}>
               <Text style={styles.hintText}>
-                You'll take 3 photos: center, left, then right. You press the button each time.
+                You'll provide 3 photos: center, left, then right. You can use the camera or upload from gallery.
               </Text>
-              <TouchableOpacity style={styles.captureButton} onPress={beginFlow}>
-                <Text style={styles.captureButtonText}>Start Verification</Text>
-              </TouchableOpacity>
+              <View style={[styles.row, { justifyContent: 'center', gap: 24, paddingBottom: 20 }]}>
+                <TouchableOpacity style={styles.roundButton} onPress={beginFlow}>
+                  <Ionicons name="camera" size={32} color="#fff" />
+                  <Text style={styles.roundButtonText}>Camera</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.roundButton, { backgroundColor: '#444' }]} onPress={pickInitialGalleryImages}>
+                  <Ionicons name="images" size={32} color="#fff" />
+                  <Text style={styles.roundButtonText}>Gallery</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           )}
 
           {phase === 'prompt' && (
             <View style={styles.controls}>
-              <TouchableOpacity style={styles.captureButton} onPress={captureCurrent}>
-                <Text style={styles.captureButtonText}>Take Photo</Text>
-              </TouchableOpacity>
+              <View style={[styles.row, { justifyContent: 'center', gap: 24, paddingBottom: 10 }]}>
+                <TouchableOpacity style={styles.roundButton} onPress={captureCurrent}>
+                  <Ionicons name="camera" size={32} color="#fff" />
+                  <Text style={styles.roundButtonText}>Camera</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.roundButton, { backgroundColor: '#444' }]} onPress={pickImage}>
+                  <Ionicons name="images" size={32} color="#fff" />
+                  <Text style={styles.roundButtonText}>Gallery</Text>
+                </TouchableOpacity>
+              </View>
               <TouchableOpacity style={styles.cancelButton} onPress={cancelFlow}>
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
@@ -261,7 +330,7 @@ export default function LivenessScreen() {
           {phase === 'review' && (
             <View style={styles.controls}>
               <View style={styles.row}>
-                <TouchableOpacity style={[styles.smallButton, styles.retake]} onPress={retake}>
+                <TouchableOpacity style={[styles.smallButton, styles.retake]} onPress={isGalleryUsed ? pickImage : retake}>
                   <Text style={styles.captureButtonText}>Retake</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.smallButton, styles.next]} onPress={advance}>
@@ -405,6 +474,7 @@ const styles = StyleSheet.create({
     bottom: 40,
     alignItems: 'center',
     paddingHorizontal: 24,
+    width: '100%',
   },
   hintText: {
     color: '#ffffff',
@@ -423,6 +493,20 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 18,
     fontWeight: 'bold',
+  },
+  roundButton: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#0066ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roundButtonText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+    marginTop: 4,
   },
   cancelButton: {
     marginTop: 12,

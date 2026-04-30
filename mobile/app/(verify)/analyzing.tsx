@@ -11,10 +11,12 @@ export default function AnalyzingScreen() {
     frames?: string;
     session?: string;
     verifier?: string;
+    isGalleryUsed?: string;
   }>();
 
   const sessionId = (params.session as string) ?? '';
   const verifierUrl = (params.verifier as string) ?? '';
+  const isGalleryUsed = params.isGalleryUsed === 'true';
 
   const centerUri = (Array.isArray(params.centerUri) ? params.centerUri[0] : params.centerUri) || '';
   const leftUri = (Array.isArray(params.leftUri) ? params.leftUri[0] : params.leftUri) || '';
@@ -75,6 +77,7 @@ export default function AnalyzingScreen() {
         passed: passed.toString(),
         livenessScore: livenessScore.toString(),
         authenticityScore: authenticityScore.toString(),
+        isGalleryUsed: isGalleryUsed.toString(),
         breakdown: JSON.stringify(breakdown),
         explanation: explanation || '',
         flags: JSON.stringify(flags || []),
