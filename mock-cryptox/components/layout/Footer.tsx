@@ -7,7 +7,7 @@ import Link from "next/link";
 
 export function Footer() {
   const pathname = usePathname();
-  if (pathname?.startsWith("/bankx")) return null;
+  if (pathname?.startsWith("/bankx") || pathname === "/admin/rings/attack") return null;
 
   return (
     <footer className="bg-gray-50 border-t border-gray-200 mt-20">
