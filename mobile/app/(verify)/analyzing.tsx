@@ -91,10 +91,14 @@ export default function AnalyzingScreen() {
   const analyzeChallenge = async (cUri: string, lUri: string, rUri: string) => {
     pushStage('face_processing');
     try {
-      const result = await api.analyzeChallengeLiveness(cUri, [
-        { direction: 'LEFT', uri: lUri },
-        { direction: 'RIGHT', uri: rUri },
-      ]);
+      const result = await api.analyzeChallengeLiveness(
+        cUri,
+        [
+          { direction: 'LEFT', uri: lUri },
+          { direction: 'RIGHT', uri: rUri },
+        ],
+        isGalleryUsed,
+      );
 
       await finalize(
         result.passed,

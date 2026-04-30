@@ -5,6 +5,10 @@ from app.utils.gemini import generate_with_fallback, GeminiConfigError
 
 router = APIRouter(prefix="/liveness", tags=["Liveness"])
 
+GALLERY_HINT = """
+GALLERY UPLOAD: These frames were uploaded from the device gallery. Inspect the BOTTOM-RIGHT CORNER of each frame for a Gemini watermark (the small Google "Gemini" sparkle/star icon used to mark Gemini-generated imagery). If a Gemini watermark is present in ANY frame: set is_real_face=false, set authenticity_score BELOW 20, and add "AI_WATERMARK" to flags. If no Gemini watermark is present, treat the frames as regular selfie photos and score them normally — do NOT penalize them for being uploaded.
+"""
+
 LIVENESS_PROMPT = """
 You are a biometric security AI analyzing face images for a KYC liveness check.
 
@@ -38,7 +42,7 @@ You are a biometric security AI verifying a head-pose liveness challenge.
 You will receive {n} selfie frames from the front camera (mirrored). They are provided in this exact order:
 
 {frame_list}
-
+{gallery_hint}
 Your job is to produce TWO scores plus per-pose verdicts.
 
 1) authenticity_score (0-100): how authentic the images look — high means they appear to be a real person photographed live; low means likely a deepfake, AI-generated face, printed photo, screen replay, mask, or other spoof. Look for deepfake artifacts, unnatural lighting, glitching edges, frozen/static skin texture, paper/screen reflections, identical pixels reused across frames, etc.
@@ -85,8 +89,8 @@ Rules:
 - identity_consistent: true if the same person appears across all frames.
 - face_present_all_frames: true if a clear human face is visible in every frame.
 - flags: subset of ["PRINTED_PHOTO", "SCREEN_REPLAY", "DEEPFAKE_ARTIFACTS", "AI_GENERATED",
-  "FACE_MASK", "LOW_QUALITY", "POOR_LIGHTING", "NO_FACE_DETECTED", "STATIC_FRAMES",
-  "IDENTITY_MISMATCH", "POSE_NOT_PERFORMED"].
+  "AI_WATERMARK", "GALLERY_UPLOAD", "FACE_MASK", "LOW_QUALITY", "POOR_LIGHTING",
+  "NO_FACE_DETECTED", "STATIC_FRAMES", "IDENTITY_MISMATCH", "POSE_NOT_PERFORMED"].
 - If a face is missing in any frame: is_real_face false, add "NO_FACE_DETECTED", set face_present_all_frames false, scores low.
 - If frames look identical or static: add "STATIC_FRAMES" and lower liveness_score.
 - If the same person is not consistent across frames: add "IDENTITY_MISMATCH".

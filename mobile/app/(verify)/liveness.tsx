@@ -92,7 +92,7 @@ export default function LivenessScreen() {
     // Provide a small delay before triggering the first picker to avoid rapid UI shifting
     setTimeout(() => {
       setPhase('prompt');
-      pickImage();
+      pickImage(STEPS[0]);
     }, 500);
   };
 
@@ -124,7 +124,7 @@ export default function LivenessScreen() {
     }
   };
 
-  const pickImage = async () => {
+  const pickImage = async (step: Step = currentStep) => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -133,7 +133,7 @@ export default function LivenessScreen() {
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        setCaptures((prev) => ({ ...prev, [currentStep]: result.assets[0].uri }));
+        setCaptures((prev) => ({ ...prev, [step]: result.assets[0].uri }));
         setIsGalleryUsed(true);
         setPhase('review');
       } else if (result.canceled) {
@@ -158,13 +158,15 @@ export default function LivenessScreen() {
 
   const advance = async () => {
     if (stepIndex < STEPS.length - 1) {
-      setStepIndex(stepIndex + 1);
+      const nextIndex = stepIndex + 1;
+      const nextStep = STEPS[nextIndex];
+      setStepIndex(nextIndex);
       setPhase('prompt');
-      
+
       // Auto-trigger the gallery picker if they started a gallery flow
       if (isGalleryUsed) {
         setTimeout(() => {
-          pickImage();
+          pickImage(nextStep);
         }, 300);
       }
       return;
@@ -316,7 +318,7 @@ export default function LivenessScreen() {
                   <Ionicons name="camera" size={32} color="#fff" />
                   <Text style={styles.roundButtonText}>Camera</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.roundButton, { backgroundColor: '#444' }]} onPress={pickImage}>
+                <TouchableOpacity style={[styles.roundButton, { backgroundColor: '#444' }]} onPress={() => pickImage(currentStep)}>
                   <Ionicons name="images" size={32} color="#fff" />
                   <Text style={styles.roundButtonText}>Gallery</Text>
                 </TouchableOpacity>
@@ -330,7 +332,7 @@ export default function LivenessScreen() {
           {phase === 'review' && (
             <View style={styles.controls}>
               <View style={styles.row}>
-                <TouchableOpacity style={[styles.smallButton, styles.retake]} onPress={isGalleryUsed ? pickImage : retake}>
+                <TouchableOpacity style={[styles.smallButton, styles.retake]} onPress={() => (isGalleryUsed ? pickImage(currentStep) : retake())}>
                   <Text style={styles.captureButtonText}>Retake</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.smallButton, styles.next]} onPress={advance}>

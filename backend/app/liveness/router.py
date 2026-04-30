@@ -76,8 +76,13 @@ async def challenge_liveness(request: Request):
             )
         pose_frames.append(await upload.read())
 
+    from_gallery_raw = form.get("from_gallery")
+    from_gallery = isinstance(from_gallery_raw, str) and from_gallery_raw.lower() in ("1", "true", "yes")
+
     try:
-        result = await challenge_liveness_check(center_bytes, pose_frames, expected_sequence)
+        result = await challenge_liveness_check(
+            center_bytes, pose_frames, expected_sequence, from_gallery=from_gallery
+        )
         return result
     except Exception as e:
         import traceback

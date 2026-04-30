@@ -38,8 +38,9 @@ async def gemini_challenge_batch(
     pose_frames: list[bytes],
     expected_sequence: list[str],
     mime: str = "image/jpeg",
+    from_gallery: bool = False,
 ) -> dict:
-    from app.liveness.gemini_layer import CHALLENGE_PROMPT_TEMPLATE
+    from app.liveness.gemini_layer import CHALLENGE_PROMPT_TEMPLATE, GALLERY_HINT
     from google.genai import types as genai_types
     from app.utils.gemini import generate_with_fallback
     import json
@@ -57,6 +58,7 @@ async def gemini_challenge_batch(
     prompt = CHALLENGE_PROMPT_TEMPLATE.format(
         n=len(all_frames),
         frame_list=frame_list,
+        gallery_hint=GALLERY_HINT if from_gallery else "",
     )
     text_part = genai_types.Part.from_text(text=prompt)
 
@@ -80,6 +82,7 @@ async def challenge_liveness_check(
     pose_frames: list[bytes],
     expected_sequence: list[str],
     mime: str = "image/jpeg",
+    from_gallery: bool = False,
 ) -> dict:
     """
     Liveness with explicit head-pose challenges.
@@ -92,7 +95,7 @@ async def challenge_liveness_check(
         raise ValueError("pose_frames length must match expected_sequence length")
 
     gemini = await gemini_challenge_batch(
-        center_frame, pose_frames, expected_sequence, mime
+        center_frame, pose_frames, expected_sequence, mime, from_gallery=from_gallery
     )
 
     authenticity_score = gemini.get("authenticity_score", 0) / 100.0

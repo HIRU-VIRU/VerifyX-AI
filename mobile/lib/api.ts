@@ -173,9 +173,11 @@ class ApiClient {
   async analyzeChallengeLiveness(
     centerUri: string,
     poseFrames: { direction: Exclude<PoseDirection, 'CENTER'>; uri: string }[],
+    fromGallery: boolean = false,
   ): Promise<ChallengeLivenessResult> {
     const formData = new FormData();
     formData.append('sequence', poseFrames.map((p) => p.direction).join(','));
+    formData.append('from_gallery', fromGallery ? 'true' : 'false');
     formData.append('center', {
       uri: centerUri,
       type: 'image/jpeg',
@@ -190,7 +192,7 @@ class ApiClient {
     });
 
     const url = `${this.baseUrl}/liveness/challenge`;
-    console.log('[API] POST', url, 'sequence:', poseFrames.map((p) => p.direction));
+    console.log('[API] POST', url, 'sequence:', poseFrames.map((p) => p.direction), 'gallery:', fromGallery);
 
     const response = await fetch(url, {
       method: 'POST',
