@@ -41,7 +41,12 @@ async def challenge_liveness(request: Request):
       - center: center/baseline frame (image)
       - pose_0, pose_1, ...: frame captured for each prompt, in order
     """
+    import time
+    t_req_start = time.perf_counter()
+
     form = await request.form()
+    t_form = time.perf_counter()
+    print(f"[timing] form_parse     {(t_form - t_req_start) * 1000:7.1f} ms")
 
     sequence_raw = form.get("sequence")
     if not sequence_raw or not isinstance(sequence_raw, str):
@@ -78,11 +83,19 @@ async def challenge_liveness(request: Request):
 
     from_gallery_raw = form.get("from_gallery")
     from_gallery = isinstance(from_gallery_raw, str) and from_gallery_raw.lower() in ("1", "true", "yes")
+    t_uploads = time.perf_counter()
+    print(
+        f"[timing] uploads_read   {(t_uploads - t_form) * 1000:7.1f} ms  "
+        f"center={len(center_bytes):,}B poses={[len(b) for b in pose_frames]} "
+        f"sequence={expected_sequence} from_gallery={from_gallery}"
+    )
 
     try:
         result = await challenge_liveness_check(
             center_bytes, pose_frames, expected_sequence, from_gallery=from_gallery
         )
+        t_done = time.perf_counter()
+        print(f"[timing] TOTAL          {(t_done - t_req_start) * 1000:7.1f} ms\n")
         return result
     except Exception as e:
         import traceback

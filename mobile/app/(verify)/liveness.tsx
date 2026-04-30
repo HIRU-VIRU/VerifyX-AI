@@ -128,8 +128,9 @@ export default function LivenessScreen() {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: false, // Disabling this as it can cause issues or cancellations on some Android devices
-        quality: 0.8,
+        allowsEditing: false, // No crop UI — preserves bottom-right Gemini watermark
+        quality: 1, // Full quality — no JPEG re-encoding that would blur watermark
+        exif: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {

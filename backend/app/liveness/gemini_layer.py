@@ -6,7 +6,7 @@ from app.utils.gemini import generate_with_fallback, GeminiConfigError
 router = APIRouter(prefix="/liveness", tags=["Liveness"])
 
 GALLERY_HINT = """
-GALLERY UPLOAD: These frames were uploaded from the device gallery. Inspect the BOTTOM-RIGHT CORNER of each frame for a Gemini watermark (the small Google "Gemini" sparkle/star icon used to mark Gemini-generated imagery). If a Gemini watermark is present in ANY frame: set is_real_face=false, set authenticity_score BELOW 20, and add "AI_WATERMARK" to flags. If no Gemini watermark is present, treat the frames as regular selfie photos and score them normally — do NOT penalize them for being uploaded.
+GALLERY UPLOAD — MANDATORY WATERMARK CHECK: These frames were uploaded from the device gallery. You MUST scan the LOWER-RIGHT QUADRANT of EVERY frame (zoom in mentally, examine pixels carefully) for the Google Gemini watermark. The watermark is a SMALL WHITE FOUR-POINTED STAR / SPARKLE / DIAMOND shape resembling "✦" — concave-sided diamond, often translucent or with a soft glow, typically 30-120 pixels across. It can appear on clothing, skin, or background — anywhere in the lower-right region of the frame. Do NOT dismiss it as a shirt logo or jewelry. If you see this sparkle in ANY frame, OR the facial features (eyes, jawline, ears, teeth) look abnormal/asymmetric/AI-generated: set is_real_face=false, set authenticity_score BELOW 20, and add "AI_WATERMARK" to flags. If no Gemini sparkle is visible AND facial features look natural, treat the frames as regular selfie photos and score them normally — do NOT penalize them for being uploaded.
 """
 
 LIVENESS_PROMPT = """

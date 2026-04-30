@@ -42,10 +42,14 @@ async def gemini_challenge_batch(
 ) -> dict:
     from app.liveness.gemini_layer import CHALLENGE_PROMPT_TEMPLATE, GALLERY_HINT
     from google.genai import types as genai_types
-    from app.utils.gemini import generate_with_fallback
+    from app.utils.gemini import generate_with_fallback, GEMINI_FLASH_MODEL
     import json
+    import time
+
+    t_start = time.perf_counter()
 
     all_frames = [center_frame] + list(pose_frames)
+    total_bytes = sum(len(f) for f in all_frames)
     image_parts = [
         genai_types.Part.from_bytes(data=f, mime_type=mime) for f in all_frames
     ]
@@ -62,6 +66,14 @@ async def gemini_challenge_batch(
     )
     text_part = genai_types.Part.from_text(text=prompt)
 
+    t_prep = time.perf_counter()
+    print(
+        f"[timing] prep            {(t_prep - t_start) * 1000:7.1f} ms  "
+        f"frames={len(all_frames)} bytes={total_bytes:,} prompt_chars={len(prompt)} "
+        f"model={GEMINI_FLASH_MODEL} gallery={from_gallery}"
+    )
+
+    t_call_start = time.perf_counter()
     response = await generate_with_fallback(
         contents=[genai_types.Content(role="user", parts=[*image_parts, text_part])],
         config=genai_types.GenerateContentConfig(
@@ -69,12 +81,22 @@ async def gemini_challenge_batch(
             response_mime_type="application/json",
         ),
     )
+    t_call_end = time.perf_counter()
+    print(
+        f"[timing] gemini_call     {(t_call_end - t_call_start) * 1000:7.1f} ms  "
+        f"response_chars={len(response.text or '')}"
+    )
+
     result = response.text.strip()
     if result.startswith("```"):
         result = result.split("```")[1]
         if result.startswith("json"):
             result = result[4:]
-    return json.loads(result)
+    parsed = json.loads(result)
+
+    t_end = time.perf_counter()
+    print(f"[timing] gemini_total   {(t_end - t_start) * 1000:7.1f} ms")
+    return parsed
 
 
 async def challenge_liveness_check(
